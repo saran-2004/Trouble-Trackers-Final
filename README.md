@@ -110,6 +110,8 @@ npm run dev
 
 Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `EMAIL_USER`, `EMAIL_PASS`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`.
 
+Frontend environment variables (see `frontend/.env.example`): `VITE_API_URL`, the backend's base URL (for example `http://localhost:5000`).
+
 Seed sample data with `node seed.js` from `backend/`. Run the tests with `npm test` from `backend/` (needs a local MongoDB for `MONGO_URI_TEST`).
 
 ## Limitations and future work
@@ -118,3 +120,8 @@ Seed sample data with `node seed.js` from `backend/`. Run the tests with `npm te
 - The backend runs on a single EC2 instance with no autoscaling or load balancer
 - Test coverage is limited to auth and permission paths
 - Ideas: QR-code complaint registration, analytics on resolution time and complaint trends
+
+
+## Credits
+
+Built by the Trouble Trackers team. The team's original repository is [clearlynew/Trouble-Trackers-Final](https://github.com/clearlynew/Trouble-Trackers-Final). This repository is maintained by Saranya Kamaraj and continues the project from that codebase.
