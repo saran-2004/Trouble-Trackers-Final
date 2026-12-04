@@ -1,53 +1,60 @@
-// backend/app.js
+import "./config/env.js";
 import express from "express";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import cors from "cors";
-import path from "path";
-import { fileURLToPath } from "url";
+import cookieParser from "cookie-parser";
 
-// --- 1. Import all your routes just once ---
+// routes
 import complaintRoutes from "./routes/complaints.js";
 import notificationRoutes from "./routes/notifications.js";
 import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
-import imageRoutes from "./routes/imageRoutes.js";
-import imageUploadRoutes from './routes/imageupload.js';
-
-dotenv.config();
+import imageUploadRoutes from "./routes/imageupload.js";
 
 const app = express();
 
-// --- 2. Set up your middleware ---
-app.use(cors());
+// middleware
+// Ensure FRONTEND_URL is defined
+if (!process.env.FRONTEND_URL) {
+  console.error("FRONTEND_URL not set in environment.");
+  process.exit(1);
+}
+
+const corsOptions = {
+  origin: process.env.FRONTEND_URL,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+  credentials: true,
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+app.use(cookieParser());
 app.use(express.json());
 
-// --- NEW: serve uploaded images from /uploads ---
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-// Make sure this is placed before your API routes so clients can fetch image URLs.
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
-// --- 3. Mount all your routes just once ---
+// routes
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
-app.use("/api/images", imageRoutes);
-app.use('/api/images', imageUploadRoutes);
+app.use("/api/images", imageUploadRoutes);
 
-// small safety: ensure MONGO_URI exists
+// config
 const PORT = process.env.PORT || 5000;
+
 if (!process.env.MONGO_URI) {
-  console.error("❌ MONGO_URI not set in environment. Exiting.");
+  console.error("MONGO_URI not set in environment.");
   process.exit(1);
 }
 
-// --- 4. Connect to DB and start the server ---
+// connect DB + start server
 mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
-    console.log("✅ Connected to MongoDB");
-    app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+    console.log("Connected to MongoDB");
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
   })
-  .catch((err) => console.error("❌ MongoDB connection error:", err));
+  .catch((err) => {
+    console.error("MongoDB connection error:", err);
+  });

@@ -1,49 +1,55 @@
-import axios from 'axios';
+import { api } from './api';
 
-const API_URL = 'http://localhost:5000/api/auth';
-
-// Create axios instance
-const api = axios.create({
-  baseURL: API_URL,
-});
-
-// Add interceptor to include token if present
-api.interceptors.request.use((config) => {
-  const user = localStorage.getItem('user');
-  if (user) {
-    const { token } = JSON.parse(user);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
-
+// login handler
 const login = async (email: string, password: string) => {
   try {
-    const res = await api.post('/login', { email, password });
+    const res = await api.post('/auth/login', { email, password });
+    const data = res.data;
 
-    if (res.data.token) {
-      localStorage.setItem('user', JSON.stringify(res.data));
+    // FIX: Extract backend 'accessToken' mapping field correctly
+    if (data.accessToken) {
+      localStorage.setItem('token', data.accessToken);
+
+      if (data.user?._id) {
+        localStorage.setItem('userId', data.user._id);
+      }
+
+      if (data.user?.role) {
+        localStorage.setItem('userRole', data.user.role);
+      }
     }
 
-    return res.data;
+    return data;
   } catch (error: any) {
-    if (error.response && error.response.data && error.response.data.message) {
+    if (error.response?.data?.message) {
       throw new Error(error.response.data.message);
-    } else {
-      throw new Error('An unexpected error occurred. Please try again later.');
     }
+    throw new Error('An unexpected error occurred. Please try again later.');
   }
 };
 
-const logout = () => {
-  localStorage.removeItem('user');
+// logout handler
+const logout = async () => {
+  try {
+    // Notify server to safely destroy httpOnly cookies
+    await api.post('/auth/logout');
+  } catch (err) {
+    console.error('Failed to clear cookie session on backend.', err);
+  } finally {
+    // Always wipe client data profiles regardless of network response
+    localStorage.removeItem('token');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('userRole');
+  }
 };
 
+// current user getter
 const getCurrentUser = () => {
-  const user = localStorage.getItem('user');
-  return user ? JSON.parse(user) : null;
+  return {
+    token: localStorage.getItem('token'),
+    userId: localStorage.getItem('userId'),
+    role: localStorage.getItem('userRole'),
+  };
 };
 
 const authService = {

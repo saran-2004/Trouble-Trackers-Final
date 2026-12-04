@@ -1,174 +1,120 @@
-# Hostel Complaint Management System
+# Trouble Trackers: Hostel Complaint Management System
 
-## Project Overview
+A full-stack MERN (TypeScript) web app for registering, tracking and resolving hostel complaints. Students raise and upvote complaints, admins are assigned and resolve them, and a superadmin manages users. Deployed on AWS (EC2, S3, CloudFront).
 
-The **Hostel Complaint Management System** is a full‑stack web application developed to digitize and streamline the process of registering, tracking, and resolving hostel‑related complaints. The system replaces the existing manual and fragmented complaint mechanism with a centralized, transparent, and efficient platform for students and hostel administration.
+Built as a 4-person academic team project.
 
-This project was developed as an **academic group project (Team 12)** and focuses on improving operational efficiency, communication, and facility management within college hostels.
+## Features
 
----
+**Students**
+- Submit complaints with a category, description and image attachments
+- Duplicate detection: a very similar recent complaint is rejected with a `409`
+- Upvote complaints so the most-affected issues rise to the top; sort by votes or recency
+- Track status: pending, in-progress, resolved, rejected
+- Paginated complaint board and personal history
 
-## Problem Statement
+**Admins**
+- Paginated dashboard of complaints
+- Assign complaints to an active admin; update status
+- Broadcast notifications to multiple recipients
 
-Traditional hostel complaint handling systems suffer from:
+**Superadmin**
+- Create, edit, activate/deactivate and delete users and admins
 
-* Lack of a centralized platform
-* Slow complaint resolution
-* Poor tracking and prioritization of issues
-* Communication gaps between students and administrators
+**System**
+- Role-based access control (student / admin / superadmin) enforced in middleware
+- Email confirmation on submission, plus in-app notifications on status changes
+- Images are removed from ImageKit when a complaint is deleted
 
-These issues result in delayed maintenance, low transparency, and inefficient administrative workflows. This system addresses these challenges through automation and real‑time tracking.
+## Tech stack
 
----
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS, custom hooks |
+| Backend | Node.js, Express, REST API |
+| Database | MongoDB Atlas, Mongoose |
+| Auth | JWT access + refresh tokens, bcrypt |
+| Media / email | ImageKit, Nodemailer |
+| Testing | Jest, Supertest |
+| Deployment | AWS EC2 + Nginx + PM2, S3, CloudFront |
 
-## Objectives
+## Architecture
 
-* Manage complaint records efficiently
-* Enable real‑time complaint status tracking
-* Ensure faster issue resolution
-* Improve overall hostel facility management
-* Enhance communication between students and administration
+```
+Browser
+   │  HTTPS
+   ▼
+CloudFront ──── /*      ──▶ S3 (Vite production build)
+   │
+   └────────── /api/*  ──▶ EC2: Nginx ──▶ Express (PM2) ──▶ MongoDB Atlas
+```
 
----
+CloudFront serves the React build from S3 and forwards `/api/*` to the backend on EC2, so the browser talks to a single HTTPS origin. Full step-by-step deployment notes, including the problems hit along the way, are in [AWS_Setup.md](AWS_Setup.md).
 
-## Key Features
+Code layout:
 
-### Student Module
+```
+backend/
+  app.js            Express app, CORS, route mounting
+  routes/           auth, complaints, users, notifications, imageupload
+  middleware/       auth (JWT), admin, superAdmin
+  models/           User, Complaint, Notification
+  tests/            Jest + Supertest
+frontend/src/
+  pages/            Landing, student/admin/superadmin dashboards, logins
+  components/       complaint cards, filters, modals, notification panel
+  hooks/            data fetching, filtering, notifications
+  services/         API client layer
+```
 
-* Secure user authentication
-* Complaint submission with category and description
-* Real‑time status tracking (Submitted → In Progress → Resolved)
-* Complaint history view
+## Security
 
-### Admin / Warden Module
+- Passwords hashed with bcrypt
+- Access tokens expire in 15 minutes, refresh tokens in 7 days
+- Login limited to 10 attempts per 15 minutes per IP (`express-rate-limit`)
+- Route protection through role middleware; students can only edit their own complaints, and only superadmins can manage users
+- CORS restricted to the configured `FRONTEND_URL`
+- Secrets live in environment variables; `.env` is not committed
 
-* Dashboard to view and manage all complaints
-* Assign complaints to maintenance teams
-* Update complaint status
-* Monitor resolution efficiency
+## Tests
 
-### System Features
+Six automated tests (Jest + Supertest) cover authentication and permission rules:
 
-* Role‑based access control
-* Notifications on status updates
-* Centralized digital complaint records
+- valid login returns a token; wrong password is rejected
+- unauthenticated complaint creation is rejected
+- a student cannot edit another student's complaint
+- a non-admin cannot create users
+- assigning a complaint to an inactive admin is rejected
 
----
+They cover access control, not every endpoint. Frontend tests are not included.
 
-## Technology Stack
+## Run locally
 
-### Frontend
-
-* React.js
-* TypeScript
-* Responsive UI (PWA-ready)
-
-### Backend
-
-* Node.js
-* Express.js
-* RESTful APIs
-* Nodemailer (email notifications)
-
-### Database
-
-* MongoDB (MongoDB Atlas)
-
-### Media & File Handling
-
-* ImageKit (secure image uploads and storage)
-
-### Security
-
-* JWT authentication with refresh tokens
-* bcrypt password hashing
-
-### Deployment & Tools
-
-* Git & GitHub for version control
-* Cloud hosting (Render / Vercel)
-* Nodemailer for email notifications
-* ImageKit for image upload and media storage
-
----
-
-## System Architecture
-
-The system follows a layered architecture:
-
-1. **Presentation Layer** – React.js UI for complaint submission and tracking
-2. **Application Layer** – Node.js & Express.js handling business logic and routing
-3. **Data Access Layer** – Mongoose models for secure CRUD operations
-4. **Database Layer** – MongoDB Atlas for persistent cloud storage
-
----
-
-## Functional Requirements
-
-* User authentication (Student / Admin)
-* Complaint submission with optional attachments
-* Real‑time complaint tracking
-* Admin dashboard for complaint management
-* Notification system
-* Complaint history maintenance
-
----
-
-## Non‑Functional Requirements
-
-* **Usability:** Intuitive UI requiring no training
-* **Performance:** Fast response for core operations
-* **Security:** JWT, bcrypt, and role‑based access control
-* **Reliability:** High availability with regular backups
-* **Scalability:** Modular architecture for future growth
-* **Portability:** Works on all modern browsers and mobile devices
-
----
-
-## Installation & Setup
-
-### Prerequisites
-
-* Node.js
-* MongoDB / MongoDB Atlas
-* Git
-
-### Steps
+Prerequisites: Node.js 18+, a MongoDB instance (local or Atlas), an ImageKit account, and an email account for Nodemailer.
 
 ```bash
-git clone https://github.com/your-username/your-repo-name.git
-cd your-repo-name
+git clone https://github.com/clearlynew/Trouble-Trackers-Final.git
+cd Trouble-Trackers-Final
+
+# backend
+cd backend
 npm install
+cp .env.example .env     # fill in the values
+npm run dev              # http://localhost:5000
+
+# frontend (new terminal)
+cd frontend
+npm install
+npm run dev
 ```
 
-Create a `.env` file based on `.env.example` and configure environment variables.
+Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `EMAIL_USER`, `EMAIL_PASS`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`.
 
-Run the application:
+Seed sample data with `node seed.js` from `backend/`. Run the tests with `npm test` from `backend/` (needs a local MongoDB for `MONGO_URI_TEST`).
 
-```bash
-npm start
-```
+## Limitations and future work
 
----
-
----
-
-## Future Enhancements
-
-* QR code‑based complaint registration
-* Email / SMS notifications
-* Priority‑based complaint handling
-* Analytics and reporting dashboard
-* Mobile application support
-
----
-
-## Contributors
-
-This project was developed as an academic group project.
-
----
-
-## License
-
-This project is developed for academic and learning purposes.
+- Notifications are fetched on demand; real-time delivery (WebSockets) is not implemented
+- The backend runs on a single EC2 instance with no autoscaling or load balancer
+- Test coverage is limited to auth and permission paths
+- Ideas: QR-code complaint registration, analytics on resolution time and complaint trends

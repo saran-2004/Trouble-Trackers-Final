@@ -18,7 +18,7 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToSection = (id) => {
+  const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
       element.scrollIntoView({ behavior: 'smooth' });
@@ -41,7 +41,7 @@ export default function Landing() {
       >
         <nav className="max-w-7xl mx-auto px-6 flex justify-between items-center">
           <a href="#" className="flex items-center gap-3 no-underline hover:scale-105 transition-transform duration-300">
-            <div className="bg-gradient-to-br from-purple-600 to-indigo-600 w-11 h-11 rounded-xl flex items-center justify-center shadow-lg shadow-purple-600/25 hover:rotate-6 transition-transform overflow-hidden">
+            <div>
               <img src="/assests/images/hostellogo.png" alt="Logo" className="w-10 h-auto" />
             </div>
             <span className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
@@ -320,8 +320,8 @@ export default function Landing() {
       <footer className="bg-gray-900 text-gray-400 py-16 px-6">
         <div className="max-w-6xl mx-auto text-center">
           <div className="flex items-center justify-center gap-3 mb-5">
-            <div className="bg-gradient-to-br from-purple-600 to-indigo-600 w-12 h-12 rounded-xl flex items-center justify-center shadow-lg overflow-hidden">
-              <img src="/assests/images/hostellogo.png" alt="Logo" className="w-10 h-auto" />
+            <div>
+              <img src="/assests/images/logo.png" alt="Logo" className="w-10 h-auto" />
             </div>
             <span className="text-2xl font-bold text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
               Trouble Trackers
@@ -332,7 +332,7 @@ export default function Landing() {
         </div>
       </footer>
 
-      <style jsx>{`
+      <style>{`
         @keyframes float {
           0%, 100% { transform: translateY(0px) translateX(0px); }
           33% { transform: translateY(-30px) translateX(20px); }

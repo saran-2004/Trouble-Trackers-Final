@@ -2,7 +2,7 @@
 import dotenv from "dotenv";
 dotenv.config(); // Load variables from .env file
 
-import { sendEmail } from "./utils/sendEmail.js";
+import { sendEmail } from "../utils/sendEmail.js";
 
 // 🧾 Step 1: Check if environment variables are loaded properly
 console.log("🔍 Checking environment variables...");
