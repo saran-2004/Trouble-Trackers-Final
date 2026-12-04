@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Core Dependency Folders (Global + Subdirectories)
+node_modules/
+**/node_modules/
+
+# Build Outputs
+dist/
+dist-ssr/
+build/
+
+# Environment Local Configuration Files (CRITICAL FIX)
+.env
+*.env
+.env.*
+**/.env
+backend/.env
+frontend/.env
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+# Keep env templates
+!.env.example
+!**/.env.example
