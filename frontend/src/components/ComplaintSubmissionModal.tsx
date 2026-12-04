@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { submitComplaint } from '../services/complaintService';
+import { API_URL } from '../config/api';
 
 interface ComplaintSubmissionModalProps {
   isOpen: boolean;
@@ -125,7 +126,7 @@ const ComplaintSubmissionModal: React.FC<
 
           const uploadResponse =
             await fetch(
-              `${import.meta.env.VITE_API_URL}/api/images/upload-images`,
+              `${API_URL}/images/upload-images`,
               {
                 method:
                   'POST',
