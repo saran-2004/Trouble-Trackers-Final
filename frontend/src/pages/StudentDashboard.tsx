@@ -7,8 +7,6 @@ import DashboardHeader from '../components/DashboardHeader';
 import ComplaintSection from '../components/ComplaintSection';
 import ComplaintStatsSection from '../components/ComplaintStatsSection';
 
-import complaintService from '../services/complaintService';
-
 import { sortComplaints } from '../utils/complaintUtils';
 import type { SortType, StatusFilterType } from '../utils/complaintUtils';
 import { logoutUser } from '../utils/authUtils';
@@ -17,6 +15,7 @@ import { filterStudentComplaints } from '../utils/studentComplaintUtils';
 
 import { useDashboardData } from '../hooks/useDashboardData';
 import { useNotifications } from '../hooks/useNotifications';
+import { useStudentComplaints } from '../hooks/useStudentComplaints';
 
 const DOMAIN_OPTIONS = [
   'all',
@@ -30,11 +29,21 @@ const DOMAIN_OPTIONS = [
 type DomainFilterType = typeof DOMAIN_OPTIONS[number];
 
 const StudentDashboard = () => {
+  const { currentUser } = useDashboardData({
+    requiredRole: 'student',
+    loadComplaints: false,
+  });
+
   const {
-    currentUser,
     complaints: allComplaints,
     setComplaints: setAllComplaints,
-  } = useDashboardData({ requiredRole: 'student' });
+    ownComplaints: myAllComplaints,
+    myIds,
+    loading,
+    error,
+    reload,
+    addOwnComplaint,
+  } = useStudentComplaints(!!currentUser);
 
   const { notifications, refresh, handleMarkAsRead, handleMarkAllAsRead } = useNotifications();
 
@@ -47,18 +56,12 @@ const StudentDashboard = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilterType>('all');
   const [domainFilter, setDomainFilter] = useState<DomainFilterType>('all');
 
-  const fetchComplaints = async () => {
-    try {
-      const complaints = await complaintService.getAll();
-      setAllComplaints(complaints);
-    } catch (err) {
-      console.error('Failed to fetch complaints:', err);
-    }
-  };
-
-  const handleComplaintSubmitted = () => {
-    setIsModalOpen(false);
-    fetchComplaints();
+  // After a successful submit: show the new complaint right away (optimistic),
+  // then refetch complaints AND notifications so every widget agrees.
+  const handleComplaintSubmitted = (created: any) => {
+    addOwnComplaint(created);
+    reload();
+    refresh();
   };
 
   const handleVote = async (id: string) => {
@@ -76,9 +79,9 @@ const StudentDashboard = () => {
 
   const { ownComplaints, communityComplaints } = filterStudentComplaints({
     complaints: allComplaints,
+    myIds,
     statusFilter,
     domainFilter,
-    currentUserId: currentUser?._id,
   });
 
   const sortedOwnComplaints = sortComplaints(ownComplaints, sortType);
@@ -109,7 +112,7 @@ const StudentDashboard = () => {
 
           {/* stats */}
           <ComplaintStatsSection
-            complaints={allComplaints}
+            complaints={myAllComplaints}
             colors={{
               total: 'from-blue-500 to-indigo-600',
               pending: 'from-yellow-500 to-orange-500',
@@ -155,6 +158,15 @@ const StudentDashboard = () => {
             </select>
           </div>
 
+          {error && (
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span>{error}</span>
+              <button onClick={reload} className="font-semibold underline">
+                Retry
+              </button>
+            </div>
+          )}
+
           {/* own complaints */}
           <ComplaintSection
             title="Your Complaints"
@@ -164,8 +176,8 @@ const StudentDashboard = () => {
             onVote={handleVote}
             badgeColor="bg-emerald-100 text-emerald-700"
             emptyEmoji="📝"
-            emptyTitle="No complaints found"
-            emptySubtitle="Submit a complaint or adjust filters"
+            emptyTitle={loading ? 'Loading your complaints...' : 'No complaints found'}
+            emptySubtitle={loading ? '' : 'Submit a complaint or adjust filters'}
           />
 
           {/* community complaints */}
@@ -198,7 +210,8 @@ const StudentDashboard = () => {
       {/* submit modal */}
       <ComplaintSubmissionModal
         isOpen={isModalOpen}
-        onClose={handleComplaintSubmitted}
+        onClose={() => setIsModalOpen(false)}
+        onSubmitted={handleComplaintSubmitted}
       />
     </div>
   );

@@ -12,6 +12,12 @@ const ComplaintService = {
     return Array.isArray(data?.complaints) ? data.complaints : [];
   },
 
+  // complaints submitted by the logged-in user (server decides who "me" is)
+  getMine: async (): Promise<any[]> => {
+    const res = await api.get('/complaints/mine');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   // submit complaint
   submitComplaint: async (complaint: any) => {
     try {

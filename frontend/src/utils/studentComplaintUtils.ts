@@ -1,27 +1,36 @@
-// submittedBy comes back populated from the API ({ _id, name, email }),
-// but may be a plain id string for freshly created complaints. Handle both.
-const getSubmitterId = (submittedBy: any): string | undefined => {
-  if (!submittedBy) return undefined;
-  if (typeof submittedBy === 'string') return submittedBy;
-  return submittedBy._id ? String(submittedBy._id) : undefined;
-};
+// Splits the student's complaint list into "own" and "community" and applies
+// the dashboard filters. Ownership comes from `myIds`, the ids returned by
+// GET /complaints/mine (decided by the server from the JWT), so there is no
+// fragile string-vs-ObjectId or populated-vs-plain-id comparison here.
+interface FilterOptions {
+  complaints: any[];
+  myIds: Set<string>;
+  statusFilter: string;
+  domainFilter: string;
+  search?: string;
+}
 
 export const filterStudentComplaints = ({
   complaints,
+  myIds,
   statusFilter,
   domainFilter,
-  currentUserId,
-}: any) => {
+  search = '',
+}: FilterOptions) => {
   const list: any[] = Array.isArray(complaints) ? complaints : [];
+  const query = search.trim().toLowerCase();
 
   const filtered = list.filter(
     (c: any) =>
       (statusFilter === 'all' || c.status === statusFilter) &&
-      (domainFilter === 'all' || c.domain === domainFilter)
+      (domainFilter === 'all' || c.domain === domainFilter) &&
+      (!query ||
+        `${c.title ?? ''} ${c.description ?? ''} ${c.domain ?? ''}`
+          .toLowerCase()
+          .includes(query))
   );
 
-  const isOwn = (c: any) =>
-    !!currentUserId && getSubmitterId(c.submittedBy) === String(currentUserId);
+  const isOwn = (c: any) => myIds.has(String(c._id));
 
   return {
     ownComplaints: filtered.filter(isOwn),

@@ -14,6 +14,9 @@ import { API_URL } from '../config/api';
 interface ComplaintSubmissionModalProps {
   isOpen: boolean;
   onClose: () => void;
+  // Called with the newly created complaint, so the dashboard can show it
+  // immediately (optimistic update) and then refetch from the server.
+  onSubmitted?: (complaint: any) => void;
 }
 
 const ComplaintSubmissionModal: React.FC<
@@ -21,6 +24,7 @@ const ComplaintSubmissionModal: React.FC<
 > = ({
   isOpen,
   onClose,
+  onSubmitted,
 }) => {
   const [title, setTitle] =
     useState('');
@@ -164,18 +168,16 @@ const ComplaintSubmissionModal: React.FC<
         }
 
         // complaint submission payload
-        await submitComplaint({
+        const created = await submitComplaint({
           title,
           description,
           domain,
           images: uploadedImageUrls,
         });
 
-        // success cleanup
+        // success: tell the dashboard first, then close the form
+        onSubmitted?.(created);
         resetFormAndClose();
-        alert(
-          'Complaint submitted successfully!'
-        );
       } catch (err: any) {
         const errorMessage =
           err.message ||
