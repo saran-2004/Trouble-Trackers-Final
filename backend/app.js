@@ -3,6 +3,7 @@ import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { pathToFileURL } from "node:url";
 
 // routes
 import complaintRoutes from "./routes/complaints.js";
@@ -86,18 +87,26 @@ app.use((err, req, res, next) => {
 // config
 const PORT = process.env.PORT || 5000;
 
-// connect DB + start server
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("Connected to MongoDB");
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
+// connect DB + start server.
+// Only when this file is run directly (`node app.js` / `npm start`).
+// Tests import the app instead and connect to their own test database.
+const isMainModule = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMainModule) {
+  mongoose
+    .connect(process.env.MONGO_URI)
+    .then(() => {
+      console.log("Connected to MongoDB");
+      app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
+      });
+    })
+    .catch((err) => {
+      // Exit so the host (Render) marks the deploy as failed and restarts it
+      console.error("MongoDB connection error:", err.message);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    // Exit so the host (Render) marks the deploy as failed and restarts it
-    console.error("MongoDB connection error:", err.message);
-    process.exit(1);
-  });
+}
+
+export default app;
