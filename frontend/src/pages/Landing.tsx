@@ -298,7 +298,7 @@ export default function Landing() {
         <div className="max-w-6xl mx-auto flex flex-col items-center text-center">
           <BrandLogo dark />
           <p className="text-sm mt-6 opacity-70">Built by students, for students</p>
-          <p className="text-sm mt-2 opacity-70">© {new Date().getFullYear()} Trouble Trackers. All rights reserved.</p>
+          <p className="text-sm mt-2 opacity-70">Saranya © 2026</p>
         </div>
       </footer>
 
