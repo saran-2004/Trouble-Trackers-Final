@@ -51,7 +51,7 @@ All sample accounts use the password `password123`, and that is visible in the p
 
 1. https://dashboard.render.com → **New** → **Blueprint** → connect this GitHub repo.
 2. Render reads `render.yaml` and creates `trouble-trackers-api`. It generates `JWT_SECRET` and `REFRESH_SECRET` for you.
-3. It asks for the secret values: `MONGO_URI`, `IMAGEKIT_*`, `EMAIL_*`. For `FRONTEND_URL`, enter `http://localhost:5173` for now; you will change it after step 3.
+3. It asks for the secret values: `MONGO_URI`, `IMAGEKIT_*`, `BREVO_API_KEY`, `EMAIL_FROM`. For `FRONTEND_URL`, enter `http://localhost:5173` for now; you will change it after step 3.
 
 ### Option B: by hand
 
@@ -76,7 +76,7 @@ Environment variables:
 | `REFRESH_SECRET` | a different long random string |
 | `FRONTEND_URL` | your Vercel URL (no trailing slash) |
 | `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT` | from ImageKit |
-| `EMAIL_USER`, `EMAIL_PASS` | optional, see the email note below |
+| `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | optional, see [Email with Brevo](#email-with-brevo) |
 
 Generate a random secret with:
 
@@ -121,10 +121,29 @@ https://trouble-trackers.vercel.app,http://localhost:5173
 4. Refresh the page on a dashboard. You should stay on it.
 5. Log out and back in.
 
+## Email with Brevo
+
+The backend emails a student when their complaint is registered and when an admin changes its status. It sends through [Brevo](https://www.brevo.com)'s HTTP API (`POST https://api.brevo.com/v3/smtp/email`), because Render's free plan blocks SMTP.
+
+1. Sign up at https://www.brevo.com (free plan).
+2. **Senders, Domains & Dedicated IPs** → **Senders** → **Add a sender** with the address emails should come from (your Gmail works). Click the link Brevo emails you to verify it.
+3. **SMTP & API** → **API Keys** → **Generate a new API key**. Copy it (it starts with `xkeysib-`). Use an *API key*, not the SMTP key.
+4. On Render → **Environment**, set `BREVO_API_KEY` to the key and `EMAIL_FROM` to the verified sender address. `EMAIL_FROM_NAME` is optional.
+5. Test locally: put the same values in `backend/.env`, then run `node scripts/testEmail.js you@example.com` from `backend`.
+
+How it behaves:
+
+- If `BREVO_API_KEY` and `EMAIL_FROM` are set, Brevo is used.
+- Otherwise, if `EMAIL_USER`/`EMAIL_PASS` are set, Gmail SMTP is used (handy locally).
+- Otherwise email is skipped.
+- An email failure is only logged. It never fails creating or updating a complaint.
+
+A free address such as Gmail is fine for a demo, but some inboxes put those emails in spam. For better delivery, verify your own domain in Brevo later.
+
 ## Free-tier notes
 
 - **Cold starts**: a free Render service sleeps after 15 minutes without traffic. The first request after that takes about a minute. Open `/api/health` a minute before a demo or interview to wake it.
-- **Email**: Render's free plan blocks outbound SMTP ports, so Gmail notifications are not sent from a free instance. The app keeps working: the email call times out after about 10 seconds and is only logged. Email works locally and on a paid Render instance. Leaving `EMAIL_USER`/`EMAIL_PASS` empty skips email entirely.
+- **Email**: Render's free plan blocks outbound SMTP ports, so Gmail SMTP does not work there. The app sends email through Brevo's HTTP API instead, which uses normal HTTPS. Brevo's free plan allows 300 emails a day.
 - **Atlas M0**: 512 MB storage, plenty for a demo.
 
 ## Troubleshooting
@@ -132,6 +151,7 @@ https://trouble-trackers.vercel.app,http://localhost:5173
 | Symptom | Likely cause |
 | --- | --- |
 | Browser console shows a CORS error | `FRONTEND_URL` on Render does not exactly match the Vercel URL (check `https`, no trailing slash) |
+| No email arrives | Check Render logs for `Email sending error (Brevo)`. A 401 means a wrong `BREVO_API_KEY`; a 400 about the sender means `EMAIL_FROM` is not verified in Brevo. Also check spam |
 | Requests go to `undefined/api/...` | `VITE_API_URL` was not set before the Vercel build. Set it and redeploy |
 | Logged out after about 15 minutes | Browser blocked the cross-site refresh cookie (Safari does this). Use Chrome for the demo, or put both apps on one custom domain |
 | Render deploy fails with `Missing required environment variables: ...` | The log names the empty variables. Add them under **Environment** |

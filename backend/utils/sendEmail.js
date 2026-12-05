@@ -1,59 +1,97 @@
 import nodemailer from "nodemailer";
 
-const transporter =
-  nodemailer.createTransport({
-    service: "gmail",
+// How we send notification emails:
+// 1. Brevo HTTP API (production). Render's free plan blocks SMTP ports,
+//    but a normal HTTPS request on port 443 goes through fine.
+// 2. Gmail SMTP via Nodemailer (local fallback), only if Brevo is not set up.
+// 3. Neither configured: skip quietly.
+//
+// sendEmail never throws. An email problem is logged and must never
+// break creating or updating a complaint.
 
-    // Fail fast instead of hanging for minutes if SMTP is unreachable
-    // (for example, Render's free plan blocks outbound SMTP ports).
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+const TIMEOUT_MS = 10000;
 
-    auth: {
-      user:
-        process.env.EMAIL_USER,
+let gmailTransporter = null;
 
-      pass:
-        process.env.EMAIL_PASS,
+const getGmailTransporter = () => {
+  if (!gmailTransporter) {
+    gmailTransporter = nodemailer.createTransport({
+      service: "gmail",
+      connectionTimeout: TIMEOUT_MS,
+      greetingTimeout: TIMEOUT_MS,
+      socketTimeout: 15000,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+  }
+  return gmailTransporter;
+};
+
+const sendWithBrevo = async ({ to, subject, text, html }) => {
+  const body = {
+    sender: {
+      email: process.env.EMAIL_FROM,
+      name: process.env.EMAIL_FROM_NAME || "Hostel Management",
     },
+    to: [{ email: to }],
+    subject,
+    textContent: text,
+  };
+  if (html) body.htmlContent = html;
+
+  const response = await fetch(BREVO_URL, {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
-export const sendEmail =
-  async (
+  if (!response.ok) {
+    const details = await response.text().catch(() => "");
+    throw new Error(`Brevo responded ${response.status}: ${details}`);
+  }
+};
+
+const sendWithGmail = async ({ to, subject, text, html }) => {
+  await getGmailTransporter().sendMail({
+    from: `"${process.env.EMAIL_FROM_NAME || "Hostel Management"}" <${process.env.EMAIL_USER}>`,
     to,
     subject,
     text,
-    html = null
-  ) => {
-    // Email is optional: skip quietly if it is not configured
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.warn("Email not configured, skipping email to", to);
-      return;
-    }
+    html: html || undefined,
+  });
+};
 
-    try {
-      await transporter.sendMail({
-        from: `"Hostel Management" <${process.env.EMAIL_USER}>`,
+export const sendEmail = async (to, subject, text, html = null) => {
+  if (!to) return false;
 
-        to,
+  let provider = null;
+  let send = null;
 
-        subject,
+  if (process.env.BREVO_API_KEY && process.env.EMAIL_FROM) {
+    provider = "Brevo";
+    send = sendWithBrevo;
+  } else if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+    provider = "Gmail";
+    send = sendWithGmail;
+  } else {
+    console.warn("Email not configured, skipping email to", to);
+    return false;
+  }
 
-        text,
-
-        html: html || text,
-      });
-
-      console.log(
-        `Email sent to ${to}`
-      );
-    } catch (error) {
-      console.error(
-        "Email sending error:",
-        error.message
-      );
-
-      throw error;
-    }
-  };
+  try {
+    await send({ to, subject, text, html });
+    console.log(`Email sent to ${to} via ${provider}`);
+    return true;
+  } catch (error) {
+    console.error(`Email sending error (${provider}):`, error.message);
+    return false;
+  }
+};
