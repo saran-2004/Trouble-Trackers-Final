@@ -151,7 +151,11 @@ A free address such as Gmail is fine for a demo, but some inboxes put those emai
 | Symptom | Likely cause |
 | --- | --- |
 | Browser console shows a CORS error | `FRONTEND_URL` on Render does not exactly match the Vercel URL (check `https`, no trailing slash) |
-| No email arrives | Check Render logs for `Email sending error (Brevo)`. A 401 means a wrong `BREVO_API_KEY`; a 400 about the sender means `EMAIL_FROM` is not verified in Brevo. Also check spam |
+| No email arrives | Open Render **Logs**. At startup you should see `Email provider: Brevo`; if it says `none`, `BREVO_API_KEY` or `EMAIL_FROM` is missing. When a complaint is created, look for `Brevo accepted email` (sent, so check spam and Brevo > Transactional > Logs) or `Email sending error (Brevo)` |
+| `Brevo responded 401` mentioning an unrecognised IP | Brevo blocks API calls from new IPs, and Render's IP changes. Brevo > Security > **Authorised IPs** → turn off IP blocking (or authorise the IP from the warning email Brevo sends you) |
+| `Brevo responded 401` "Key not found" | Wrong key, or the SMTP key (`xsmtpsib-`) was used. Use an API key (`xkeysib-`) |
+| `Brevo responded 400` about the sender | `EMAIL_FROM` is not a verified sender in Brevo |
+| `Brevo responded 403` "not yet activated" | New Brevo account: transactional email needs activation. Contact Brevo support or finish the account profile |
 | Requests go to `undefined/api/...` | `VITE_API_URL` was not set before the Vercel build. Set it and redeploy |
 | Logged out after about 15 minutes | Browser blocked the cross-site refresh cookie (Safari does this). Use Chrome for the demo, or put both apps on one custom domain |
 | Render deploy fails with `Missing required environment variables: ...` | The log names the empty variables. Add them under **Environment** |
