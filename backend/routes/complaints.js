@@ -10,9 +10,19 @@ import adminMiddleware from "../middleware/admin.js";
 
 import { sendEmail } from "../utils/sendEmail.js";
 import imagekit from "../utils/imagekit.js";
-import auth from "../middleware/auth.js";
 
 const router = express.Router();
+
+const DOMAINS = ["Maintenance", "Cleanliness", "Food", "Internet", "Security"];
+const STATUSES = ["pending", "in-progress", "resolved", "rejected"];
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
+
+// Students can see other students' complaints (community feed + voting),
+// but only staff may see who submitted them in full. Students get the
+// submitter's name only, never their email.
+const submitterFields = (req) =>
+  ["admin", "superadmin"].includes(req.user?.role) ? "name email" : "name";
 
 // Get all complaints (Paginated)
 router.get("/", authMiddleware, async (req, res) => {
@@ -28,7 +38,7 @@ router.get("/", authMiddleware, async (req, res) => {
     // Run count and query in parallel for performance
     const [complaints, total] = await Promise.all([
       Complaint.find()
-        .populate("submittedBy", "name email")
+        .populate("submittedBy", submitterFields(req))
         .populate("assignedTo", "name email")
         .skip(skip)
         .limit(limit)
@@ -73,7 +83,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
       return res.status(400).json({ message: "Invalid complaint ID." });
     }
     const complaint = await Complaint.findById(req.params.id)
-      .populate("submittedBy", "name email")
+      .populate("submittedBy", submitterFields(req))
       .populate("assignedTo", "name email");
     if (!complaint) {
       return res.status(404).json({ message: "Complaint not found" });
@@ -88,7 +98,24 @@ router.get("/:id", authMiddleware, async (req, res) => {
 router.post("/", authMiddleware, async (req, res) => {
   try {
     const studentId = req.userId;
-    const { title, description, domain, images } = req.body;
+    const { title, description, domain, images } = req.body || {};
+
+    // ---- validation: clear 400s instead of crashes ----
+    if (!isNonEmptyString(title) || !isNonEmptyString(description)) {
+      return res.status(400).json({ message: "Title and description are required." });
+    }
+    if (title.trim().length > 150) {
+      return res.status(400).json({ message: "Title must be 150 characters or fewer." });
+    }
+    if (description.trim().length > 2000) {
+      return res.status(400).json({ message: "Description must be 2000 characters or fewer." });
+    }
+    if (!DOMAINS.includes(domain)) {
+      return res.status(400).json({ message: `Domain must be one of: ${DOMAINS.join(", ")}.` });
+    }
+    if (images !== undefined && (!Array.isArray(images) || images.length > 5)) {
+      return res.status(400).json({ message: "Images must be a list of at most 5 uploaded images." });
+    }
 
     const dailyLimit = 5;
     const startOfToday = new Date();
@@ -168,7 +195,8 @@ router.post("/", authMiddleware, async (req, res) => {
 // Assign complaint
 router.put("/:id/assign", authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const { assignee } = req.body;
+    if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid complaint ID." });
+    const { assignee } = req.body || {};
     if (!assignee) return res.status(400).json({ message: "Assignee ID is required." });
     if (!mongoose.Types.ObjectId.isValid(assignee)) return res.status(400).json({ message: "Invalid format for assignee ID." });
 
@@ -224,7 +252,13 @@ router.put("/:id/assign", authMiddleware, adminMiddleware, async (req, res) => {
 // Update complaint status
 router.put("/:id/status", authMiddleware, adminMiddleware, async (req, res) => {
   try {
-    const { status } = req.body;
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid complaint ID." });
+    }
+    const { status } = req.body || {};
+    if (!STATUSES.includes(status)) {
+      return res.status(400).json({ message: `Status must be one of: ${STATUSES.join(", ")}.` });
+    }
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) return res.status(404).json({ message: "Complaint not found" });
 
@@ -262,6 +296,9 @@ router.put("/:id/status", authMiddleware, adminMiddleware, async (req, res) => {
 // Vote toggle (Fixed with logging and array safety check)
 router.patch("/:id/vote", authMiddleware, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid complaint ID." });
+    }
     const userId = req.userId;
     const votingUser = await User.findById(userId);
     if (!votingUser || votingUser.role !== "student") {
@@ -291,13 +328,16 @@ router.patch("/:id/vote", authMiddleware, async (req, res) => {
     res.json(updatedComplaint);
   } catch (err) {
     console.error("VOTE ROUTE ERROR:", err);
-    res.status(500).json({ message: "Server error during vote operation.", error: err.message });
+    res.status(500).json({ message: "Server error during vote operation." });
   }
 });
 
 // Update complaint (Ownership check & Field whitelist)
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid complaint ID." });
+    }
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) return res.status(404).json({ message: "Complaint not found" });
 
@@ -307,8 +347,22 @@ router.put("/:id", authMiddleware, async (req, res) => {
     }
 
     // Field whitelist
-    const { title, description, images } = req.body;
-    const updateData = { title, description, images };
+    const { title, description, images } = req.body || {};
+    const updateData = {};
+    if (title !== undefined) {
+      if (!isNonEmptyString(title)) return res.status(400).json({ message: "Title cannot be empty." });
+      updateData.title = title;
+    }
+    if (description !== undefined) {
+      if (!isNonEmptyString(description)) return res.status(400).json({ message: "Description cannot be empty." });
+      updateData.description = description;
+    }
+    if (images !== undefined) {
+      if (!Array.isArray(images) || images.length > 5) {
+        return res.status(400).json({ message: "Images must be a list of at most 5 uploaded images." });
+      }
+      updateData.images = images;
+    }
 
     const updatedComplaint = await Complaint.findByIdAndUpdate(
       req.params.id,

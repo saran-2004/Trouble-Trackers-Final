@@ -77,6 +77,20 @@ app.use((err, req, res, next) => {
   if (err.message?.includes("not allowed by CORS")) {
     return res.status(403).json({ message: err.message });
   }
+  // Bad upload (file too big, too many files, wrong type) is the client's fault: 400, not 500
+  if (err.name === "MulterError" || err.isUploadError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Each image must be under 5MB."
+        : err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT"
+          ? "You can upload at most 5 images, in the \"images\" field."
+          : err.message;
+    return res.status(400).json({ message });
+  }
+  // Malformed JSON body
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Request body is not valid JSON." });
+  }
   console.error(err);
   const status = err.status || err.statusCode || 500;
   res.status(status).json({

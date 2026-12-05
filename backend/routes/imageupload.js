@@ -22,7 +22,9 @@ const upload = multer({
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("Only JPEG, PNG, and WEBP images are allowed."));
+      const err = new Error("Only JPEG, PNG, and WEBP images are allowed.");
+      err.isUploadError = true; // the central error handler turns this into a 400
+      cb(err);
     }
   },
 });
@@ -63,14 +65,9 @@ router.post(
     } catch (err) {
       console.error("Image upload failed:", err);
 
-      if (err.code == "LIMIT_FILE_SIZE") {
-        return res.status(400).json({
-          error: "File size must be under 5MB.",
-        });
-      }
-
+      // The frontend reads `message`
       res.status(500).json({
-        error: err.message || "Failed to upload images",
+        message: "Image upload failed. Please try again.",
       });
     }
   }

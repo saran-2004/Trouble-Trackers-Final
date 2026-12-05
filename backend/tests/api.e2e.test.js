@@ -748,6 +748,16 @@ describe("Rate limiting", () => {
     expect(statuses[10]).toBe(429);
   });
 
+  test("successful logins do not count (a whole hostel can share one IP)", async () => {
+    for (let i = 0; i < 12; i++) {
+      const res = await request(app)
+        .post("/api/auth/login")
+        .set("X-Forwarded-For", "10.77.77.77")
+        .send({ email: "alice@test.com", password: PASSWORD });
+      expect(res.status).toBe(200);
+    }
+  });
+
   test("another IP is not affected", async () => {
     const res = await request(app).post("/api/auth/login").set("X-Forwarded-For", "10.88.88.88").send({ email: "alice@test.com", password: PASSWORD });
     expect(res.status).toBe(200);

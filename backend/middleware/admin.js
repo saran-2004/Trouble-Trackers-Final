@@ -12,6 +12,7 @@ const admin = async (
 
     if (
       !user ||
+      user.status !== "active" ||
       !["admin", "superadmin"].includes(
         user.role
       )

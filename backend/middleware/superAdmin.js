@@ -4,7 +4,7 @@ import User from "../models/User.js";
 const superAdmin = async (req, res, next) => {
   try {
     const user = await User.findById(req.userId);
-    if (!user || user.role !== "superadmin") {
+    if (!user || user.status !== "active" || user.role !== "superadmin") {
       return res.status(403).json({
         message: "Access denied. Superadmin only.",
       });

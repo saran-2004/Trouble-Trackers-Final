@@ -96,7 +96,7 @@ await flow('Student submits a complaint with a photo', async (page) => {
   await page.waitForURL('**/student-dashboard');
   await page.getByRole('button', { name: /Submit a Complaint/ }).click();
   await page.getByPlaceholder('Brief description of the issue').fill('E2E: Corridor light broken');
-  await page.locator('select').filter({ hasText: /Maintenance/ }).first().selectOption('Maintenance');
+  await page.locator('#domain').selectOption('Maintenance');
   await page.getByPlaceholder(/Provide detailed information/).fill('The corridor light near room 210 has been off for two days.');
   await page.locator('input[type="file"]').setInputFiles({
     name: 'light.png',
