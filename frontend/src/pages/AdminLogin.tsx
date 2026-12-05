@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { User, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import authService from '../services/authService';
 import AuthLayout from '../components/AuthLayout';
+import { useSlowHint } from '../hooks/useSlowHint';
 
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
@@ -10,6 +11,7 @@ const AdminLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const isSlow = useSlowHint(isLoading);
   const navigate = useNavigate();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -101,6 +103,12 @@ const AdminLogin = () => {
             {isLoading ? 'Signing in...' : 'Access Dashboard'}
           </button>
         </form>
+
+        {isSlow && (
+          <p className="mt-4 text-sm text-gray-500 text-center">
+            Waking up the server. The first sign-in after a quiet period can take up to a minute.
+          </p>
+        )}
 
         {/* Tucked neatly inside the bounded wrapper card context */}
         <div className="mt-6 text-center border-t border-gray-100 pt-4">

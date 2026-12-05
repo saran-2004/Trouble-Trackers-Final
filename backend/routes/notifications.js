@@ -172,11 +172,14 @@ router.get(
   "/my-notifications",
   async (req, res) => {
     try {
+      // Newest 50 is plenty for the panel and keeps the response small.
+      // lean() returns plain objects, skipping Mongoose document overhead.
       const notifications = await Notification.find({
         recipient: req.userId,
-      }).sort({
-        createdAt: -1,
-      });
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
 
       res.json(notifications);
     } catch (err) {

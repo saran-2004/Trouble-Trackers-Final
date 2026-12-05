@@ -25,8 +25,10 @@ const auth = (req, res, next) => {
 
     next();
   } catch (err) {
-    // Return a 403 Forbidden to alert frontend that the token has expired/is invalid
-    return res.status(403).json({
+    // 401 = "not authenticated (any more)". The frontend's axios interceptor
+    // listens for 401 to silently get a new access token with the refresh cookie.
+    // (It used to be 403, so an expired 15-minute token left the dashboard empty.)
+    return res.status(401).json({
       message: "Token is not valid.",
     });
   }

@@ -63,6 +63,7 @@ All sample accounts use the password `password123`, and that is visible in the p
 | Runtime | Node |
 | Build Command | `npm ci --omit=dev` |
 | Start Command | `npm start` |
+| Region | Singapore (closest to Atlas Mumbai) |
 | Instance type | Free |
 | Health Check Path | `/api/health` |
 
@@ -145,6 +146,19 @@ A free address such as Gmail is fine for a demo, but some inboxes put those emai
 - **Cold starts**: a free Render service sleeps after 15 minutes without traffic. The first request after that takes about a minute. Open `/api/health` a minute before a demo or interview to wake it.
 - **Email**: Render's free plan blocks outbound SMTP ports, so Gmail SMTP does not work there. The app sends email through Brevo's HTTP API instead, which uses normal HTTPS. Brevo's free plan allows 300 emails a day.
 - **Atlas M0**: 512 MB storage, plenty for a demo.
+- **Keep it awake (optional)**: a free [UptimeRobot](https://uptimerobot.com) HTTP monitor on `https://<your-api>.onrender.com/api/health` every 5 minutes stops the service from sleeping. The frontend also pings `/api/health` as soon as the site opens, so the server starts waking while the user types.
+
+## Speed: put the API next to the database
+
+Every dashboard load makes several database queries, and each one travels between Render and Atlas. If Render is in Oregon and Atlas is in Mumbai, each query adds about 250 ms. Put them in the same part of the world: **Atlas Mumbai + Render Singapore**.
+
+Check the regions: Atlas → your cluster shows its region (e.g. `AWS / Mumbai (ap-south-1)`); Render → your service's page shows its region next to the name.
+
+Render cannot move an existing service to another region. To switch:
+
+1. Create a new Web Service (or Blueprint) in **Singapore** with the same settings and environment variables. Copy `JWT_SECRET` and `REFRESH_SECRET` from the old service so nobody gets logged out.
+2. Once it is live and `/api/health` says `ok`, set `VITE_API_URL` on Vercel to the new URL and redeploy the frontend.
+3. Delete the old service.
 
 ## Troubleshooting
 
