@@ -5,8 +5,9 @@ const ComplaintService = {
   // get complaints
   // The backend returns a paginated object: { complaints, total, page, totalPages }.
   // Always hand callers a plain array so `.filter` / `.map` never crash.
-  getAll: async (): Promise<any[]> => {
-    const res = await api.get('/complaints');
+  // `limit` = how many of the newest complaints to fetch (server caps it at 100).
+  getAll: async (limit?: number): Promise<any[]> => {
+    const res = await api.get('/complaints', { params: limit ? { limit } : undefined });
     const data = res.data;
     if (Array.isArray(data)) return data;
     return Array.isArray(data?.complaints) ? data.complaints : [];

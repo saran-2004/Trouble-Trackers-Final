@@ -38,20 +38,20 @@ const DashboardHeader: React.FC<
   return (
     <header className="bg-white border-b shadow-sm sticky top-0 z-30 backdrop-blur-lg bg-white/90">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between gap-3 h-16 sm:h-20">
           {/* left */}
 
-          <div className="flex items-center gap-4">
-            <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-3 rounded-xl shadow-md shadow-indigo-500/30">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-2.5 sm:p-3 rounded-xl shadow-md shadow-indigo-500/30 flex-shrink-0">
               <UserCircle className="w-7 h-7 text-white" />
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-lg sm:text-2xl font-bold text-gray-900 truncate">
                 {title}
               </h1>
 
-              <p className="text-sm text-gray-500">
+              <p className="hidden sm:block text-sm text-gray-500">
                 {subtitle}
               </p>
             </div>

@@ -20,7 +20,7 @@ export function useStudentComplaints(enabled: boolean) {
     try {
       const [mine, all] = await Promise.all([
         complaintService.getMine(),
-        complaintService.getAll(),
+        complaintService.getAll(100), // enough history for the analytics charts
       ]);
 
       const byId = new Map<string, any>();
