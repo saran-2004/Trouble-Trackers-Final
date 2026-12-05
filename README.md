@@ -63,9 +63,9 @@ In a college hostel, complaints (a broken fan, Wi-Fi drops, bad mess food) usual
 
 ## Screenshots
 
-| AI suggests the category while you type | Admin view: sorted by AI urgency, duplicate flagged |
+| AI suggests the category while you type | Admin view: complaints sorted by AI urgency |
 |---|---|
-| ![AI suggestion in the complaint form](docs/screenshots/readme/ai-suggestion.png) | ![Admin complaint list with AI priority and a possible-duplicate flag](docs/screenshots/readme/admin-complaints-ai.png) |
+| ![AI suggestion in the complaint form](docs/screenshots/readme/ai-suggestion.png) | ![Admin complaint list with AI priority, tags and summary](docs/screenshots/readme/admin-complaints-ai.png) |
 | **Hostel analytics** | **Superadmin: user management** |
 | ![Analytics charts](docs/screenshots/readme/analytics.png) | ![Superadmin user management](docs/screenshots/readme/superadmin-users.png) |
 | **Landing page** | **On a phone** |
