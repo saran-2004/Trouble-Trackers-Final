@@ -34,7 +34,7 @@ Built as a 4-person academic team project.
 | Backend | Node.js, Express, REST API |
 | Database | MongoDB Atlas, Mongoose |
 | Auth | JWT access + refresh tokens, bcrypt |
-| Media / email | ImageKit, Nodemailer |
+| Media / email | ImageKit, Brevo email API (Nodemailer + Gmail locally) |
 | Testing | Jest, Supertest |
 | Deployment | AWS EC2 + Nginx + PM2, S3, CloudFront |
 
@@ -90,7 +90,7 @@ They cover access control, not every endpoint. Frontend tests are not included.
 
 ## Run locally
 
-Prerequisites: Node.js 20+, a MongoDB instance (local or Atlas), an ImageKit account, and an email account for Nodemailer.
+Prerequisites: Node.js 20+, a MongoDB instance (local or Atlas), an ImageKit account, and optionally a Brevo account for notification emails.
 
 ```bash
 git clone https://github.com/clearlynew/Trouble-Trackers-Final.git
@@ -108,7 +108,7 @@ npm install
 npm run dev
 ```
 
-Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `EMAIL_USER`, `EMAIL_PASS`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`.
+Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` (or `EMAIL_USER`/`EMAIL_PASS` for local Gmail), `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`.
 
 Frontend environment variables (see `frontend/.env.example`): `VITE_API_URL`, the backend's base URL (for example `http://localhost:5000`).
 

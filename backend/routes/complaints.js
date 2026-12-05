@@ -127,7 +127,8 @@ router.post("/", authMiddleware, async (req, res) => {
     if (student?.email) {
       const emailSubject = `Complaint Received: #${complaintIDShort}`;
       const emailMessage = `Hi ${student.name},\n\nWe have successfully received your complaint "${newComplaint.title}".\n\nComplaint ID: ${newComplaint._id}\n\nHostel Management`;
-      sendEmail(student.email, emailSubject, emailMessage).catch((err) => console.error("Email error:", err));
+      // Fire and forget: never wait for (or fail on) the email
+      sendEmail(student.email, emailSubject, emailMessage);
     }
 
     await Notification.create({
@@ -221,6 +222,17 @@ router.put("/:id/status", authMiddleware, adminMiddleware, async (req, res) => {
       title: "Complaint Status Updated",
       message: `Your complaint "${complaint.title}" is now ${status}.`,
     });
+
+    // Email the student only when the status actually changed
+    if (complaint.status !== status) {
+      const student = await User.findById(complaint.submittedBy).select("name email").catch(() => null);
+      if (student?.email) {
+        const complaintIDShort = complaint._id.toString().slice(-6);
+        const emailSubject = `Complaint #${complaintIDShort} is now ${status}`;
+        const emailMessage = `Hi ${student.name},\n\nYour complaint "${complaint.title}" is now ${status}.\n\nComplaint ID: ${complaint._id}\n\nHostel Management`;
+        sendEmail(student.email, emailSubject, emailMessage);
+      }
+    }
 
     res.json(updatedComplaint);
   } catch (err) {
