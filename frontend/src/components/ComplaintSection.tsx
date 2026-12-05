@@ -1,6 +1,7 @@
 // src/components/ComplaintSection.tsx
 
 import React from 'react';
+import { Inbox } from 'lucide-react';
 
 import ComplaintCard from './ComplaintCard';
 
@@ -36,14 +37,14 @@ const ComplaintSection: React.FC<
   onVote,
   emptyTitle = 'No complaints found',
   emptySubtitle = 'Try adjusting filters',
-  emptyEmoji = '📝',
+  
   badgeColor = 'bg-blue-100 text-blue-700',
 }) => {
   return (
     <div>
       {/* section header */}
 
-      <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+      <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
         <span>
           {title}
         </span>
@@ -60,12 +61,12 @@ const ComplaintSection: React.FC<
       <div className="space-y-4">
         {complaints.length ===
         0 ? (
-          <div className="bg-white rounded-2xl p-12 text-center shadow-sm border border-gray-100">
-            <div className="text-5xl mb-3">
-              {emptyEmoji}
-            </div>
+          <div className="bg-white rounded-2xl p-10 text-center shadow-sm border border-gray-100">
+            <span className="mx-auto mb-4 w-12 h-12 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center">
+              <Inbox className="w-5 h-5" />
+            </span>
 
-            <p className="text-gray-500 text-lg mb-2">
+            <p className="text-gray-700 font-medium mb-1">
               {emptyTitle}
             </p>
 
