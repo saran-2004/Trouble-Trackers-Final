@@ -3,6 +3,7 @@ import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { pathToFileURL } from "node:url";
 
 // routes
 import complaintRoutes from "./routes/complaints.js";
@@ -76,6 +77,20 @@ app.use((err, req, res, next) => {
   if (err.message?.includes("not allowed by CORS")) {
     return res.status(403).json({ message: err.message });
   }
+  // Bad upload (file too big, too many files, wrong type) is the client's fault: 400, not 500
+  if (err.name === "MulterError" || err.isUploadError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Each image must be under 5MB."
+        : err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT"
+          ? "You can upload at most 5 images, in the \"images\" field."
+          : err.message;
+    return res.status(400).json({ message });
+  }
+  // Malformed JSON body
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Request body is not valid JSON." });
+  }
   console.error(err);
   const status = err.status || err.statusCode || 500;
   res.status(status).json({
@@ -86,18 +101,26 @@ app.use((err, req, res, next) => {
 // config
 const PORT = process.env.PORT || 5000;
 
-// connect DB + start server
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("Connected to MongoDB");
-    app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
+// connect DB + start server.
+// Only when this file is run directly (`node app.js` / `npm start`).
+// Tests import the app instead and connect to their own test database.
+const isMainModule = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMainModule) {
+  mongoose
+    .connect(process.env.MONGO_URI)
+    .then(() => {
+      console.log("Connected to MongoDB");
+      app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+        console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
+      });
+    })
+    .catch((err) => {
+      // Exit so the host (Render) marks the deploy as failed and restarts it
+      console.error("MongoDB connection error:", err.message);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    // Exit so the host (Render) marks the deploy as failed and restarts it
-    console.error("MongoDB connection error:", err.message);
-    process.exit(1);
-  });
+}
+
+export default app;

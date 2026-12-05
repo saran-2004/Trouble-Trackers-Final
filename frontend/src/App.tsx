@@ -7,6 +7,7 @@ import StudentLogin from './pages/StudentLogin';
 import StudentDashboard from './pages/StudentDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
+import ProtectedRoute from './components/ProtectedRoutes';
 
 function App() {
   return (
@@ -18,14 +19,22 @@ function App() {
           <Route path="/admin-login" element={<AdminLogin />} />
           <Route path="/student-login" element={<StudentLogin />} />
           
-          {/* Handles both hyphenated and slashed routes so you never get a blank screen */}
-          <Route path="/student-dashboard" element={<StudentDashboard />} />
-          <Route path="/student/dashboard" element={<StudentDashboard />} />
-          
-          <Route path="/admin-dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          
-          <Route path="/superadmin-dashboard" element={<SuperAdminDashboard />} />
+          {/* Dashboards need a login with the right role; otherwise back to the landing page.
+              (The API checks permissions too: this only stops the empty page from showing.) */}
+          <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+            {/* Handles both hyphenated and slashed routes so you never get a blank screen */}
+            <Route path="/student-dashboard" element={<StudentDashboard />} />
+            <Route path="/student/dashboard" element={<StudentDashboard />} />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['admin', 'superadmin']} />}>
+            <Route path="/admin-dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          </Route>
+
+          <Route element={<ProtectedRoute allowedRoles={['superadmin']} />}>
+            <Route path="/superadmin-dashboard" element={<SuperAdminDashboard />} />
+          </Route>
         </Routes>
         </div>
       </Router>

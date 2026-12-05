@@ -21,7 +21,8 @@ const NotificationService = {
     if (!userIds || userIds.length === 0) {
       throw new Error('At least one userId is required');
     }
-    const res = await api.post('/notifications/send-multiple', { notification, userIds });
+    // the backend expects the list as `recipientIds`
+    const res = await api.post('/notifications/send-multiple', { notification, recipientIds: userIds });
     return res.data;
   },
 

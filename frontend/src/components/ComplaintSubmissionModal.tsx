@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 import { submitComplaint } from '../services/complaintService';
-import { API_URL } from '../config/api';
+import { api } from '../services/api';
 
 interface ComplaintSubmissionModalProps {
   isOpen: boolean;
@@ -117,49 +117,22 @@ const ComplaintSubmissionModal: React.FC<
               )
           );
 
-          const token =
-            localStorage.getItem(
-              'token'
-            );
-
-          if (!token) {
+          // Use the shared API client (not raw fetch) so an expired 15-minute
+          // access token is refreshed automatically, like every other request.
+          // 'multipart/form-data' tells axios to send the FormData as-is; the
+          // browser then adds the boundary itself.
+          let data: any;
+          try {
+            const uploadResponse = await api.post('/images/upload-images', formData, {
+              headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            data = uploadResponse.data;
+          } catch (uploadError: any) {
             throw new Error(
-              'Authentication token missing.'
-            );
-          }
-
-          const uploadResponse =
-            await fetch(
-              `${API_URL}/images/upload-images`,
-              {
-                method:
-                  'POST',
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                },
-                body: formData,
-              }
-            );
-
-          if (
-            !uploadResponse.ok
-          ) {
-            const errorData =
-              await uploadResponse
-                .json()
-                .catch(() => ({
-                  message:
-                    'Image upload failed.',
-                }));
-
-            throw new Error(
-              errorData.message ||
+              uploadError?.response?.data?.message ||
                 'Image upload failed. Please try again.'
             );
           }
-
-          const data = await uploadResponse.json();
-          console.log("✅ Server Upload Response Payload Received:", data);
 
           // Standardize payload extraction based on whether backend returns filePaths or objects
           uploadedImageUrls = data.filePaths || data.images || data;

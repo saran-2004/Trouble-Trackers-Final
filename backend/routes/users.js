@@ -23,6 +23,12 @@ router.get("/:id", async (req, res) => {
       return res.status(400).json({ message: "Invalid user ID format" });
     }
 
+    // Students may only look up their own profile (other users' email/room are private)
+    const isStaff = ["admin", "superadmin"].includes(req.user?.role);
+    if (!isStaff && req.params.id !== req.userId) {
+      return res.status(403).json({ message: "You can only view your own profile." });
+    }
+
     const user = await User.findById(req.params.id).select("-passwordHash");
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -43,7 +49,7 @@ router.get("/:id", async (req, res) => {
 router.get("/", adminMiddleware, async (req, res) => {
   try {
     const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(parseInt(req.query.limit, 10) || 20, 100);
     const skip = (page - 1) * limit;
 
     const [users, total] = await Promise.all([

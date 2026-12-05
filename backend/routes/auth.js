@@ -21,10 +21,14 @@ if (!process.env.REFRESH_SECRET) {
   process.exit(1);
 }
 
-// Rate limiter: max 10 login attempts per 15 minutes, per IP
+// Rate limiter: max 10 FAILED login attempts per 15 minutes, per IP.
+// Successful logins are not counted: a whole hostel can share one public IP
+// (campus Wi-Fi / NAT), and counting every login would lock everyone out
+// after the 10th student signed in. Password guessing is still limited.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10,
+  skipSuccessfulRequests: true,
   message: { message: "Too many login attempts. Please try again later." },
   standardHeaders: true,
   legacyHeaders: false,
@@ -32,7 +36,12 @@ const loginLimiter = rateLimit({
 
 // POST /api/auth/login
 router.post("/login", loginLimiter, async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
+
+  // Validate input first, so a bad request is a clear 400 instead of a crash (500)
+  if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
+    return res.status(400).json({ message: "Email and password are required." });
+  }
 
   try {
     // find user using normalized email
@@ -117,34 +126,35 @@ router.post("/refresh", async (req, res) => {
       return res.status(401).json({ message: "Refresh token missing." });
     }
 
-    // Verify incoming cookie token structure against specialized secret
-    jwt.verify(refreshToken, REFRESH_SECRET, async (err, decoded) => {
-      if (err) {
-        return res.status(401).json({ message: "Invalid or expired refresh token." });
-      }
+    // Verify the refresh token's signature and expiry
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, REFRESH_SECRET);
+    } catch {
+      return res.status(401).json({ message: "Invalid or expired refresh token." });
+    }
 
-      // Re-fetch user from database to check current token state viability
-      const user = await User.findById(decoded.user._id);
-      
-      // Reject if the token has been invalidated (logout-all, password change, deactivation etc.)
-      if (!user || user.tokenVersion !== decoded.user.tokenVersion) {
-        return res.status(401).json({ message: "Refresh token has been revoked." });
-      }
+    // Re-fetch the user to check the token has not been revoked
+    const user = await User.findById(decoded.user?._id);
 
-      // Re-sign clean short-lived token layout assets carrying current version
-      const newPayload = {
-        user: {
-          _id: user._id,
-          role: user.role,
-          tokenVersion: user.tokenVersion,
-        },
-      };
+    // Reject if the token has been invalidated (password change, deactivation, deleted user)
+    if (!user || user.status !== "active" || user.tokenVersion !== decoded.user.tokenVersion) {
+      return res.status(401).json({ message: "Refresh token has been revoked." });
+    }
 
-      const accessToken = jwt.sign(newPayload, JWT_SECRET, { expiresIn: "15m" });
-      res.json({ accessToken });
-    });
+    const newPayload = {
+      user: {
+        _id: user._id,
+        role: user.role,
+        tokenVersion: user.tokenVersion,
+      },
+    };
+
+    const accessToken = jwt.sign(newPayload, JWT_SECRET, { expiresIn: "15m" });
+    res.json({ accessToken });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error("Refresh error:", err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 
