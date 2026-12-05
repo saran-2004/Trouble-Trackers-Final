@@ -111,7 +111,8 @@ const ComplaintSchema = new mongoose.Schema(
 );
 
 ComplaintSchema.virtual("votes").get(function () {
-  return this.votedBy.length;
+  // Safe when votedBy was not selected (e.g. a populated partial document)
+  return this.votedBy?.length ?? 0;
 });
 
 // Indexes for the queries the dashboards run on every load:

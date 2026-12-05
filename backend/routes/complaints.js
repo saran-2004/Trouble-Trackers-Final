@@ -22,6 +22,10 @@ const STATUSES = ["pending", "in-progress", "resolved", "rejected"];
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
 
+// The linked possible duplicate: only its title and status. lean = plain object,
+// so the "votes" virtual (which needs votedBy) does not run on the partial doc.
+const DUPLICATE_POPULATE = { path: "possibleDuplicateOf", select: "title status", options: { lean: true } };
+
 // Students can see other students' complaints (community feed + voting),
 // but only staff may see who submitted them in full. Students get the
 // submitter's name only, never their email.
@@ -44,7 +48,7 @@ router.get("/", authMiddleware, async (req, res) => {
       Complaint.find()
         .populate("submittedBy", submitterFields(req))
         .populate("assignedTo", "name email")
-        .populate("possibleDuplicateOf", "title status")
+        .populate(DUPLICATE_POPULATE)
         .skip(skip)
         .limit(limit)
         .sort({ createdAt: -1 }), // Sort by newest first by default
@@ -123,7 +127,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
     const complaint = await Complaint.findById(req.params.id)
       .populate("submittedBy", submitterFields(req))
       .populate("assignedTo", "name email")
-      .populate("possibleDuplicateOf", "title status");
+      .populate(DUPLICATE_POPULATE);
     if (!complaint) {
       return res.status(404).json({ message: "Complaint not found" });
     }
