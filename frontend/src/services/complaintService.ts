@@ -3,9 +3,13 @@ import axios from 'axios';
 
 const ComplaintService = {
   // get complaints
-  getAll: async () => {
+  // The backend returns a paginated object: { complaints, total, page, totalPages }.
+  // Always hand callers a plain array so `.filter` / `.map` never crash.
+  getAll: async (): Promise<any[]> => {
     const res = await api.get('/complaints');
-    return res.data;
+    const data = res.data;
+    if (Array.isArray(data)) return data;
+    return Array.isArray(data?.complaints) ? data.complaints : [];
   },
 
   // submit complaint
