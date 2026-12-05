@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Circle, Clock, ThumbsUp, UserRound, XCircle } from 'lucide-react';
 import { getDomainStyle, initials, STATUS_META, timeAgo } from './domainStyles';
@@ -9,6 +9,8 @@ interface StudentComplaintCardProps {
   isOwn: boolean;
   onVote?: (id: string) => void;
   index?: number;
+  // Admin dashboards pass their controls (status select, assign) here.
+  adminControls?: ReactNode;
 }
 
 const STEPS = ['pending', 'in-progress', 'resolved'] as const;
@@ -52,6 +54,7 @@ export default function StudentComplaintCard({
   isOwn,
   onVote,
   index = 0,
+  adminControls,
 }: StudentComplaintCardProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const domain = getDomainStyle(complaint.domain);
@@ -161,9 +164,17 @@ export default function StudentComplaintCard({
               Waiting for staff
             </span>
           )}
-          {!isOwn && submitter && <span className="hidden md:inline">Reported by {submitter}</span>}
+          {!isOwn && submitter && <span className="hidden md:inline">Reported by <span className="font-medium text-gray-700">{submitter}</span></span>}
         </div>
 
+        {adminControls ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg" title="Student upvotes">
+              <ThumbsUp className="w-3.5 h-3.5" /> {votes} upvote{votes === 1 ? '' : 's'}
+            </span>
+            {adminControls}
+          </div>
+        ) : (
         <div className="flex items-center gap-3">
           <span className="text-xs text-gray-500">{voteText}</span>
           <button
@@ -179,6 +190,7 @@ export default function StudentComplaintCard({
             {votes}
           </button>
         </div>
+        )}
       </div>
 
       {/* photo preview */}
