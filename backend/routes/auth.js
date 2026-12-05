@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import rateLimit from "express-rate-limit";
 
 import User from "../models/User.js";
+import { refreshCookieOptions, REFRESH_COOKIE_MAX_AGE } from "../config/cookies.js";
 
 const router = express.Router();
 
@@ -82,11 +83,10 @@ router.post("/login", loginLimiter, async (req, res) => {
     });
 
     // 3. Attach refresh token inside an httpOnly cookie
+    //    (see config/cookies.js for why SameSite=None is needed in production)
     res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production", // Transmit only over HTTPS in production
-      sameSite: "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+      ...refreshCookieOptions,
+      maxAge: REFRESH_COOKIE_MAX_AGE,
     });
 
     // send response with access token and basic profile metadata
@@ -151,11 +151,8 @@ router.post("/refresh", async (req, res) => {
 // POST /api/auth/logout
 router.post("/logout", (req, res) => {
   // Clear cookie mapping footprint cleanly
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-  });
+  // Options must match the ones used when the cookie was set, or the browser keeps it
+  res.clearCookie("refreshToken", refreshCookieOptions);
 
   res.json({ message: "Logged out successfully" });
 });

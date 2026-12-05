@@ -1,4 +1,4 @@
-import "./config/env.js";
+import "./config/env.js"; // loads .env and checks required variables first
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
@@ -13,23 +13,44 @@ import imageUploadRoutes from "./routes/imageupload.js";
 
 const app = express();
 
-// middleware
-// Ensure FRONTEND_URL is defined
-if (!process.env.FRONTEND_URL) {
-  console.error("FRONTEND_URL not set in environment.");
-  process.exit(1);
-}
+// Render (and most hosts) put a load balancer in front of the app.
+// Trusting one proxy hop makes req.ip the real client IP, which the
+// login rate limiter needs, and lets Express know the request was HTTPS.
+app.set("trust proxy", 1);
+
+// ---- CORS ----
+// FRONTEND_URL can hold one URL or a comma-separated list, e.g.
+// "https://trouble-trackers.vercel.app,http://localhost:5173"
+const allowedOrigins = process.env.FRONTEND_URL.split(",")
+  .map((url) => url.trim().replace(/\/$/, ""))
+  .filter(Boolean);
 
 const corsOptions = {
-  origin: process.env.FRONTEND_URL,
+  origin(origin, callback) {
+    // Requests with no Origin header (curl, health checks, server-to-server) are allowed
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+  },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-  credentials: true,
-  optionsSuccessStatus: 200
+  credentials: true, // allow the refresh-token cookie to be sent
+  optionsSuccessStatus: 200,
 };
 
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
+
+// ---- Health check (used by Render and for a quick "is it up?" test) ----
+app.get("/api/health", (req, res) => {
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? "ok" : "degraded",
+    database: dbConnected ? "connected" : "disconnected",
+    uptimeSeconds: Math.round(process.uptime()),
+  });
+});
 
 // routes
 app.use("/api/complaints", complaintRoutes);
@@ -38,13 +59,26 @@ app.use("/api/users", userRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/images", imageUploadRoutes);
 
+// ---- 404 for unknown API routes ----
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found" });
+});
+
+// ---- Central error handler (must have 4 arguments) ----
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.message?.includes("not allowed by CORS")) {
+    return res.status(403).json({ message: err.message });
+  }
+  console.error(err);
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    message: status === 500 ? "Internal server error" : err.message,
+  });
+});
+
 // config
 const PORT = process.env.PORT || 5000;
-
-if (!process.env.MONGO_URI) {
-  console.error("MONGO_URI not set in environment.");
-  process.exit(1);
-}
 
 // connect DB + start server
 mongoose
@@ -56,5 +90,7 @@ mongoose
     });
   })
   .catch((err) => {
-    console.error("MongoDB connection error:", err);
+    // Exit so the host (Render) marks the deploy as failed and restarts it
+    console.error("MongoDB connection error:", err.message);
+    process.exit(1);
   });

@@ -90,7 +90,7 @@ They cover access control, not every endpoint. Frontend tests are not included.
 
 ## Run locally
 
-Prerequisites: Node.js 18+, a MongoDB instance (local or Atlas), an ImageKit account, and an email account for Nodemailer.
+Prerequisites: Node.js 20+, a MongoDB instance (local or Atlas), an ImageKit account, and an email account for Nodemailer.
 
 ```bash
 git clone https://github.com/clearlynew/Trouble-Trackers-Final.git
@@ -114,10 +114,17 @@ Frontend environment variables (see `frontend/.env.example`): `VITE_API_URL`, th
 
 Seed sample data with `node seed.js` from `backend/`. Run the tests with `npm test` from `backend/` (needs a local MongoDB for `MONGO_URI_TEST`).
 
+## Deployment
+
+- **Free tier (Vercel + Render + MongoDB Atlas):** step by step in [DEPLOYMENT.md](DEPLOYMENT.md). `render.yaml` and `frontend/vercel.json` hold the platform config.
+- **AWS (S3 + CloudFront + EC2 + Nginx + PM2):** see [AWS_Setup.md](AWS_Setup.md).
+
+The backend exposes `GET /api/health` (reports whether MongoDB is connected) for uptime checks.
+
 ## Limitations and future work
 
 - Notifications are fetched on demand; real-time delivery (WebSockets) is not implemented
-- The backend runs on a single EC2 instance with no autoscaling or load balancer
+- The backend runs on a single instance (Render free tier or one EC2 instance) with no autoscaling; the free Render instance sleeps when idle and cannot send SMTP email
 - Test coverage is limited to auth and permission paths
 - Ideas: QR-code complaint registration, analytics on resolution time and complaint trends
 
