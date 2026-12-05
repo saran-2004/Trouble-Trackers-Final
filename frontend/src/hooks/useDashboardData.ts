@@ -16,11 +16,14 @@ export interface UserData {
 interface UseDashboardDataOptions {
   requiredRole: 'admin' | 'student' | 'superadmin';
   loadUsers?: boolean;
+  // The student dashboard loads its own lists (see useStudentComplaints)
+  loadComplaints?: boolean;
 }
 
 export function useDashboardData({
   requiredRole,
   loadUsers = false,
+  loadComplaints = true,
 }: UseDashboardDataOptions) {
   const [currentUser, setCurrentUser] = useState<UserData | null>(null);
   
@@ -66,7 +69,10 @@ export function useDashboardData({
 
   // Effect to fetch complaints whenever the credentials or selected complaint page transitions
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser || !loadComplaints) {
+      setLoading(false);
+      return;
+    }
 
     const fetchComplaints = async () => {
       setLoading(true);
@@ -86,7 +92,7 @@ export function useDashboardData({
     };
 
     fetchComplaints();
-  }, [currentUser, complaintsPage, complaintsLimit]);
+  }, [currentUser, loadComplaints, complaintsPage, complaintsLimit]);
 
   // Effect to fetch users whenever the user page changes (if loadUsers flag is true)
   useEffect(() => {

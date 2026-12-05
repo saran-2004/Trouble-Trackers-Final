@@ -48,6 +48,23 @@ router.get("/", authMiddleware, async (req, res) => {
   }
 });
 
+// Get the logged-in user's own complaints (all of them, newest first).
+// Ownership comes from the verified JWT (req.userId), never from the client,
+// so a student can only ever get their own list here. Must be declared before
+// "/:id", otherwise Express would treat "mine" as a complaint id.
+router.get("/mine", authMiddleware, async (req, res) => {
+  try {
+    const complaints = await Complaint.find({ submittedBy: req.userId })
+      .populate("submittedBy", "name email")
+      .populate("assignedTo", "name email")
+      .sort({ createdAt: -1 });
+
+    res.json(complaints);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 // Get complaint by ID
 router.get("/:id", authMiddleware, async (req, res) => {
   try {
