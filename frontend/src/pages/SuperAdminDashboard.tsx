@@ -128,13 +128,6 @@ const SuperAdminDashboard: React.FC = () => {
           {/* stats */}
           <ComplaintStatsSection
             complaints={complaints}
-            colors={{
-              total: 'from-slate-500 to-indigo-600',
-              pending: 'from-yellow-500 to-orange-500',
-              inProgress: 'from-cyan-500 to-blue-500',
-              resolved: 'from-green-500 to-emerald-600',
-              rejected: 'from-red-500 to-pink-600',
-            }}
           />
 
           {/* tabs */}

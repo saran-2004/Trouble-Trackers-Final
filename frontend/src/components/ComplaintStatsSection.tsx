@@ -1,119 +1,30 @@
 import React from 'react';
-
-import StatsGrid
-  from './StatsGrid';
+import { CheckCircle2, Clock, Loader, ListChecks, XCircle } from 'lucide-react';
+import StatsGrid from './StatsGrid';
 
 interface ComplaintStatsSectionProps {
   complaints: any[];
-
-  colors?: {
-    total?: string;
-
-    pending?: string;
-
-    inProgress?: string;
-
-    resolved?: string;
-
-    rejected?: string;
-  };
+  totalLabel?: string;
 }
 
-const ComplaintStatsSection: React.FC<
-  ComplaintStatsSectionProps
-> = ({
+// Counts complaints per status. The same five cards (and colours) are used on
+// every dashboard so the status colour language is consistent app-wide.
+const ComplaintStatsSection: React.FC<ComplaintStatsSectionProps> = ({
   complaints,
-  colors = {},
+  totalLabel = 'Total',
 }) => {
-  const stats = [
-    {
-      label:
-        'Total Complaints',
-
-      value:
-        complaints.length,
-
-      color:
-        colors.total ||
-        'from-blue-500 to-indigo-600',
-    },
-
-    {
-      label:
-        'Pending',
-
-      value:
-        complaints.filter(
-          (
-            c
-          ) =>
-            c.status ===
-            'pending'
-        ).length,
-
-      color:
-        colors.pending ||
-        'from-yellow-500 to-orange-500',
-    },
-
-    {
-      label:
-        'In Progress',
-
-      value:
-        complaints.filter(
-          (
-            c
-          ) =>
-            c.status ===
-            'in-progress'
-        ).length,
-
-      color:
-        colors.inProgress ||
-        'from-cyan-500 to-blue-500',
-    },
-
-    {
-      label:
-        'Resolved',
-
-      value:
-        complaints.filter(
-          (
-            c
-          ) =>
-            c.status ===
-            'resolved'
-        ).length,
-
-      color:
-        colors.resolved ||
-        'from-green-500 to-emerald-600',
-    },
-
-    {
-      label:
-        'Rejected',
-
-      value:
-        complaints.filter(
-          (
-            c
-          ) =>
-            c.status ===
-            'rejected'
-        ).length,
-
-      color:
-        colors.rejected ||
-        'from-red-500 to-pink-600',
-    },
-  ];
+  const list = Array.isArray(complaints) ? complaints : [];
+  const count = (status: string) => list.filter((c) => c.status === status).length;
 
   return (
     <StatsGrid
-      stats={stats}
+      stats={[
+        { label: totalLabel, value: list.length, tone: 'indigo', icon: ListChecks },
+        { label: 'Pending', value: count('pending'), tone: 'amber', icon: Clock },
+        { label: 'In Progress', value: count('in-progress'), tone: 'blue', icon: Loader },
+        { label: 'Resolved', value: count('resolved'), tone: 'emerald', icon: CheckCircle2 },
+        { label: 'Rejected', value: count('rejected'), tone: 'rose', icon: XCircle },
+      ]}
     />
   );
 };

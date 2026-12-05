@@ -294,7 +294,7 @@ const ComplaintSubmissionModal: React.FC<
                     .value
                 )
               }
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
               placeholder="Brief description of the issue"
               required
               disabled={
@@ -323,7 +323,7 @@ const ComplaintSubmissionModal: React.FC<
                     .value
                 )
               }
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
               required
               disabled={
                 isLoading
@@ -369,7 +369,7 @@ const ComplaintSubmissionModal: React.FC<
                 )
               }
               rows={4}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-colors resize-none"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors resize-none"
               placeholder="Provide detailed information about the issue..."
               required
               disabled={
@@ -483,7 +483,7 @@ const ComplaintSubmissionModal: React.FC<
 
             <button
               type="submit"
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center disabled:opacity-50"
+              className="px-6 py-2 bg-gradient-to-r from-indigo-500 to-violet-600 text-white rounded-lg font-semibold hover:from-indigo-600 hover:to-violet-700 transition-colors flex items-center justify-center disabled:opacity-50"
               disabled={
                 isLoading
               }

@@ -20,7 +20,7 @@ const AuthLayout: React.FC<
       <div
         className={`absolute inset-0 bg-gradient-to-br ${
           isStudent
-            ? 'from-emerald-900 via-green-900 to-teal-900'
+            ? 'from-indigo-950 via-violet-900 to-slate-900'
             : 'from-gray-900 via-indigo-900 to-slate-900'
         }`}
       />
@@ -28,7 +28,7 @@ const AuthLayout: React.FC<
       <div
         className={`absolute inset-0 bg-gradient-to-tr ${
           isStudent
-            ? 'from-green-500/20 via-emerald-500/20 to-lime-500/20'
+            ? 'from-indigo-500/20 via-violet-500/20 to-purple-500/20'
             : 'from-purple-600/20 via-pink-600/20 to-indigo-600/20'
         }`}
       />
@@ -38,7 +38,7 @@ const AuthLayout: React.FC<
       <div
         className={`absolute top-1/4 right-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
           isStudent
-            ? 'bg-emerald-500/10'
+            ? 'bg-violet-500/10'
             : 'bg-indigo-500/10'
         }`}
       />
@@ -46,7 +46,7 @@ const AuthLayout: React.FC<
       <div
         className={`absolute bottom-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
           isStudent
-            ? 'bg-green-500/10'
+            ? 'bg-indigo-500/10'
             : 'bg-purple-500/10'
         }`}
         style={{

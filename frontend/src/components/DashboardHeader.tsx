@@ -20,6 +20,9 @@ interface DashboardHeaderProps {
   onLogout: () => void;
 
   onOpenNotificationModal?: () => void;
+
+  // Extra controls shown before Logout, e.g. the notification bell
+  actions?: React.ReactNode;
 }
 
 const DashboardHeader: React.FC<
@@ -30,6 +33,7 @@ const DashboardHeader: React.FC<
   user,
   onLogout,
   onOpenNotificationModal,
+  actions,
 }) => {
   return (
     <header className="bg-white border-b shadow-sm sticky top-0 z-30 backdrop-blur-lg bg-white/90">
@@ -38,7 +42,7 @@ const DashboardHeader: React.FC<
           {/* left */}
 
           <div className="flex items-center gap-4">
-            <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-3 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-br from-indigo-500 to-violet-600 p-3 rounded-xl shadow-md shadow-indigo-500/30">
               <UserCircle className="w-7 h-7 text-white" />
             </div>
 
@@ -76,6 +80,8 @@ const DashboardHeader: React.FC<
                 </button>
               )}
 
+            {actions}
+
             {/* logout */}
 
             <button
@@ -99,7 +105,7 @@ const DashboardHeader: React.FC<
           'admin' &&
           user?.category && (
             <div className="pb-3">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-700">
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-50 text-indigo-700">
                 Managing:{' '}
                 {
                   user.category

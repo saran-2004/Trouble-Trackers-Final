@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { PlusCircle, Search, X } from 'lucide-react';
 
 import ComplaintSubmissionModal from '../components/ComplaintSubmissionModal';
-import NotificationPanel from '../components/NotificationPanel';
 import DashboardHeader from '../components/DashboardHeader';
+import NotificationBell from '../components/NotificationBell';
 import ComplaintSection from '../components/ComplaintSection';
 import ComplaintStatsSection from '../components/ComplaintStatsSection';
 
@@ -27,6 +27,9 @@ const DOMAIN_OPTIONS = [
 ] as const;
 
 type DomainFilterType = typeof DOMAIN_OPTIONS[number];
+
+const controlClass =
+  'h-11 px-4 border border-gray-200 rounded-xl bg-white text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
 
 const StudentDashboard = () => {
   const { currentUser } = useDashboardData({
@@ -55,6 +58,7 @@ const StudentDashboard = () => {
   const [sortType, setSortType] = useState<SortType>('votes');
   const [statusFilter, setStatusFilter] = useState<StatusFilterType>('all');
   const [domainFilter, setDomainFilter] = useState<DomainFilterType>('all');
+  const [search, setSearch] = useState('');
 
   // After a successful submit: show the new complaint right away (optimistic),
   // then refetch complaints AND notifications so every widget agrees.
@@ -65,7 +69,7 @@ const StudentDashboard = () => {
   };
 
   const handleVote = async (id: string) => {
-    if (!currentUser) return;
+    if (!currentUser?._id) return;
 
     const success = await voteComplaint({
       complaintId: id,
@@ -82,52 +86,80 @@ const StudentDashboard = () => {
     myIds,
     statusFilter,
     domainFilter,
+    search,
   });
 
   const sortedOwnComplaints = sortComplaints(ownComplaints, sortType);
   const sortedOtherComplaints = sortComplaints(communityComplaints, sortType);
 
+  const emptyOwnSubtitle = search || statusFilter !== 'all' || domainFilter !== 'all'
+    ? 'Try a different search or clear the filters'
+    : 'Submit your first complaint to get started';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      {/* header */}
+    <div className="min-h-screen bg-gray-50">
       <DashboardHeader
         title="Student Dashboard"
         subtitle="Track and manage your complaints"
-        user={currentUser}
+        user={currentUser as any}
         onLogout={logoutUser}
+        actions={
+          <NotificationBell
+            notifications={notifications}
+            onMarkAsRead={handleMarkAsRead}
+            onMarkAllAsRead={handleMarkAllAsRead}
+          />
+        }
       />
 
-      {/* body */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid lg:grid-cols-3 gap-8">
-        {/* left */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* submit button */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* title row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Your overview</h2>
+            <p className="text-sm text-gray-500">Status of the complaints you have submitted</p>
+          </div>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-5 py-2.5 rounded-xl hover:from-emerald-600 hover:to-teal-700 transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+            className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-500 to-violet-600 text-white px-5 py-2.5 rounded-xl hover:from-indigo-600 hover:to-violet-700 transition-all duration-200 shadow-md shadow-indigo-500/25 hover:shadow-lg font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200"
           >
             <PlusCircle className="w-4 h-4" />
             Submit Complaint
           </button>
+        </div>
 
-          {/* stats */}
-          <ComplaintStatsSection
-            complaints={myAllComplaints}
-            colors={{
-              total: 'from-blue-500 to-indigo-600',
-              pending: 'from-yellow-500 to-orange-500',
-              inProgress: 'from-cyan-500 to-blue-500',
-              resolved: 'from-green-500 to-emerald-600',
-              rejected: 'from-red-500 to-pink-600',
-            }}
-          />
+        {/* stats: the student's own complaints */}
+        <ComplaintStatsSection complaints={myAllComplaints} totalLabel="My Complaints" />
 
-          {/* filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
+        {/* toolbar: search + filters */}
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search complaints, e.g. Wi-Fi, fan, water"
+              aria-label="Search complaints"
+              className={`${controlClass} w-full pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden`}
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 lg:flex">
             <select
               value={domainFilter}
               onChange={(e) => setDomainFilter(e.target.value as DomainFilterType)}
-              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white"
+              aria-label="Filter by domain"
+              className={controlClass}
             >
               <option value="all">All Domains</option>
               {DOMAIN_OPTIONS.filter((d) => d !== 'all').map((domain) => (
@@ -138,7 +170,8 @@ const StudentDashboard = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilterType)}
-              className="px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white"
+              aria-label="Filter by status"
+              className={controlClass}
             >
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
@@ -150,64 +183,50 @@ const StudentDashboard = () => {
             <select
               value={sortType}
               onChange={(e) => setSortType(e.target.value as SortType)}
-              className="px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white"
+              aria-label="Sort complaints"
+              className={controlClass}
             >
               <option value="votes">Highest Votes</option>
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>
             </select>
           </div>
-
-          {error && (
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              <span>{error}</span>
-              <button onClick={reload} className="font-semibold underline">
-                Retry
-              </button>
-            </div>
-          )}
-
-          {/* own complaints */}
-          <ComplaintSection
-            title="Your Complaints"
-            count={sortedOwnComplaints.length}
-            complaints={sortedOwnComplaints}
-            currentUserId={currentUser?._id}
-            onVote={handleVote}
-            badgeColor="bg-emerald-100 text-emerald-700"
-            emptyEmoji="📝"
-            emptyTitle={loading ? 'Loading your complaints...' : 'No complaints found'}
-            emptySubtitle={loading ? '' : 'Submit a complaint or adjust filters'}
-          />
-
-          {/* community complaints */}
-          <ComplaintSection
-            title="Community Complaints"
-            count={sortedOtherComplaints.length}
-            complaints={sortedOtherComplaints}
-            currentUserId={currentUser?._id}
-            onVote={handleVote}
-            badgeColor="bg-blue-100 text-blue-700"
-            emptyEmoji="📭"
-            emptyTitle="No community complaints"
-            emptySubtitle="Check back later"
-          />
         </div>
 
-        {/* notifications */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-28">
-            <NotificationPanel
-              notifications={notifications}
-              currentUserId={currentUser?._id}
-              onMarkAsRead={handleMarkAsRead}
-              onMarkAllAsRead={handleMarkAllAsRead}
-            />
+        {error && (
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <span>{error}</span>
+            <button onClick={reload} className="font-semibold underline">
+              Retry
+            </button>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* submit modal */}
+        <ComplaintSection
+          title="Your Complaints"
+          count={sortedOwnComplaints.length}
+          complaints={sortedOwnComplaints}
+          currentUserId={currentUser?._id}
+          onVote={handleVote}
+          badgeColor="bg-indigo-50 text-indigo-700"
+          emptyEmoji="📝"
+          emptyTitle={loading ? 'Loading your complaints...' : 'No complaints found'}
+          emptySubtitle={loading ? '' : emptyOwnSubtitle}
+        />
+
+        <ComplaintSection
+          title="Community Complaints"
+          count={sortedOtherComplaints.length}
+          complaints={sortedOtherComplaints}
+          currentUserId={currentUser?._id}
+          onVote={handleVote}
+          badgeColor="bg-gray-100 text-gray-700"
+          emptyEmoji="📭"
+          emptyTitle={loading ? 'Loading...' : 'No community complaints'}
+          emptySubtitle={loading ? '' : search ? 'Nothing matches your search' : 'Check back later'}
+        />
+      </main>
+
       <ComplaintSubmissionModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
