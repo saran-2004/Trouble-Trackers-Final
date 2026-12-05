@@ -253,7 +253,7 @@ The [Full check](.github/workflows/full-check.yml) workflow runs all of it on ev
 | Part | Platform | Config |
 |---|---|---|
 | Frontend | Vercel | [`frontend/vercel.json`](frontend/vercel.json) (SPA rewrites), `VITE_API_URL` |
-| API | Render (free web service, Singapore) | [`render.yaml`](render.yaml), health check on `/api/health` |
+| API | Render (free web service, Oregon) | [`render.yaml`](render.yaml), health check on `/api/health` |
 | Database | MongoDB Atlas (free M0 cluster) | `MONGO_URI` on Render |
 
 Step-by-step guide, including the free-tier gotchas: [DEPLOYMENT.md](DEPLOYMENT.md). The original team deployment on AWS (S3 + CloudFront + EC2 + Nginx + PM2) is documented in [AWS_Setup.md](AWS_Setup.md).

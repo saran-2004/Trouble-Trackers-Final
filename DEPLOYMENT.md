@@ -63,7 +63,7 @@ All sample accounts use the password `password123`, and that is visible in the p
 | Runtime | Node |
 | Build Command | `npm ci --omit=dev` |
 | Start Command | `npm start` |
-| Region | Singapore (closest to Atlas Mumbai) |
+| Region | Oregon (matches `render.yaml`) |
 | Instance type | Free |
 | Health Check Path | `/api/health` |
 
@@ -169,13 +169,15 @@ Never put the key in the frontend or in Vercel: only the backend calls Gemini.
 
 Every dashboard load makes several database queries, and each one travels between Render and Atlas. If Render is in Oregon and Atlas is in Mumbai, each query adds about 250 ms. Put them in the same part of the world: **Atlas Mumbai + Render Singapore**.
 
+The live service runs in **Oregon**, so `render.yaml` says `region: oregon`. The Blueprint must name the same region as the existing service, otherwise Render's Blueprint sync fails.
+
 Check the regions: Atlas → your cluster shows its region (e.g. `AWS / Mumbai (ap-south-1)`); Render → your service's page shows its region next to the name.
 
 Render cannot move an existing service to another region. To switch:
 
-1. Create a new Web Service (or Blueprint) in **Singapore** with the same settings and environment variables. Copy `JWT_SECRET` and `REFRESH_SECRET` from the old service so nobody gets logged out.
+1. Create a new Web Service (or Blueprint) in **Singapore** under a new name, with the same settings and environment variables. Copy `JWT_SECRET` and `REFRESH_SECRET` from the old service so nobody gets logged out.
 2. Once it is live and `/api/health` says `ok`, set `VITE_API_URL` on Vercel to the new URL and redeploy the frontend.
-3. Delete the old service.
+3. Delete the old service, then change `region` (and `name`, if it changed) in `render.yaml` to match the new service so the Blueprint keeps syncing.
 
 ## Troubleshooting
 
