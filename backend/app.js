@@ -37,6 +37,11 @@ const corsOptions = {
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   credentials: true, // allow the refresh-token cookie to be sent
   optionsSuccessStatus: 200,
+  // Every API call sends an Authorization header, so the browser first sends an
+  // OPTIONS "preflight" request. Without maxAge it repeats that preflight almost
+  // every time, doubling the number of round trips. Let it cache the answer
+  // (browsers cap this at 2 hours in Chrome, 24 hours in Firefox).
+  maxAge: 86400,
 };
 
 app.use(cors(corsOptions));

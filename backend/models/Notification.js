@@ -40,4 +40,8 @@ const NotificationSchema = new mongoose.Schema(
   }
 );
 
+// "My notifications, newest first" runs on every dashboard load.
+// Without this index MongoDB scans the whole collection each time.
+NotificationSchema.index({ recipient: 1, createdAt: -1 });
+
 export default mongoose.model("Notification", NotificationSchema);

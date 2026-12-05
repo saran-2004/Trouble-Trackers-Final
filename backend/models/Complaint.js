@@ -85,4 +85,10 @@ ComplaintSchema.virtual("votes").get(function () {
   return this.votedBy.length;
 });
 
+// Indexes for the queries the dashboards run on every load:
+// - list newest first (GET /api/complaints)
+// - a student's own recent complaints (daily limit + duplicate check)
+ComplaintSchema.index({ createdAt: -1 });
+ComplaintSchema.index({ submittedBy: 1, createdAt: -1 });
+
 export default mongoose.model("Complaint", ComplaintSchema);
