@@ -74,13 +74,10 @@ export function useDashboardData({
         // Aligns cleanly with the centralized shared API instance
         const res = await complaintService.getAll();
 
-        if (res && res.complaints) {
-          setComplaints(res.complaints);
-          setComplaintsTotal(res.total);
-          setComplaintsTotalPages(res.totalPages);
-        } else if (Array.isArray(res)) {
-          setComplaints(res);
-        }
+        // complaintService.getAll() always returns an array
+        setComplaints(res);
+        setComplaintsTotal(res.length);
+        setComplaintsTotalPages(1);
       } catch (err) {
         console.error('Failed to load complaints:', err);
       } finally {
