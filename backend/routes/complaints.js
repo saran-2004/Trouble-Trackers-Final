@@ -19,7 +19,8 @@ router.get("/", authMiddleware, async (req, res) => {
   try {
     // Parse pagination parameters with safe defaults
     const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 20;
+    // Cap the page size so one request can't pull the whole collection
+    const limit = Math.min(parseInt(req.query.limit, 10) || 20, 100);
     
     // Calculate the number of documents to skip
     const skip = (page - 1) * limit;

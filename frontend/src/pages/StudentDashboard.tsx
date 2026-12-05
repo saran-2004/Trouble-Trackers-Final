@@ -6,6 +6,7 @@ import DashboardHeader from '../components/DashboardHeader';
 import NotificationBell from '../components/NotificationBell';
 import StudentComplaintCard from '../components/student/StudentComplaintCard';
 import WelcomeBanner from '../components/student/WelcomeBanner';
+import AnalyticsPanel from '../components/student/AnalyticsPanel';
 import ComplaintStatsSection from '../components/ComplaintStatsSection';
 
 import { sortComplaints } from '../utils/complaintUtils';
@@ -56,7 +57,7 @@ const StudentDashboard = () => {
   }, [currentUser]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [sortType, setSortType] = useState<SortType>('votes');
+  const [sortType, setSortType] = useState<SortType>('newest');
   const [statusFilter, setStatusFilter] = useState<StatusFilterType>('all');
   const [domainFilter, setDomainFilter] = useState<DomainFilterType>('all');
   const [search, setSearch] = useState('');
@@ -173,6 +174,9 @@ const StudentDashboard = () => {
           {/* stats: the student's own complaints */}
           <ComplaintStatsSection complaints={myAllComplaints} totalLabel="My Complaints" />
 
+          {/* charts and KPIs across every complaint the student can see */}
+          <AnalyticsPanel complaints={allComplaints} myIds={myIds} />
+
           {/* toolbar: search + filters */}
           <div className="lg:sticky lg:top-[84px] z-20 bg-white/80 backdrop-blur-md rounded-2xl border border-white shadow-md shadow-gray-200/50 p-3 flex flex-col lg:flex-row gap-3">
             <div className="relative flex-1">
@@ -228,9 +232,9 @@ const StudentDashboard = () => {
                 aria-label="Sort complaints"
                 className={controlClass}
               >
-                <option value="votes">Highest Votes</option>
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
+                <option value="votes">Highest Votes</option>
               </select>
             </div>
           </div>
