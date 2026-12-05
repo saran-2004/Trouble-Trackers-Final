@@ -78,6 +78,7 @@ Environment variables:
 | `FRONTEND_URL` | your Vercel URL (no trailing slash) |
 | `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT` | from ImageKit |
 | `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | optional, see [Email with Brevo](#email-with-brevo) |
+| `GEMINI_API_KEY` | optional, see [AI categorization](#ai-categorization-gemini) |
 
 Generate a random secret with:
 
@@ -92,7 +93,7 @@ Do not set `PORT`: Render sets it and the app reads it.
 Open `https://<api>.onrender.com/api/health`. You should see:
 
 ```json
-{ "status": "ok", "database": "connected", "uptimeSeconds": 12 }
+{ "status": "ok", "database": "connected", "uptimeSeconds": 12, "classifier": "gemini (gemini-3.5-flash-lite)" }
 ```
 
 ## 3. Vercel (frontend)
@@ -141,6 +142,22 @@ How it behaves:
 
 A free address such as Gmail is fine for a demo, but some inboxes put those emails in spam. For better delivery, verify your own domain in Brevo later.
 
+## AI categorization (Gemini)
+
+The complaint form suggests a category, priority, one-line summary and tags while the student types, and the server classifies every new complaint for admins. It works with no key at all (keyword rules); a free Gemini key makes it smarter.
+
+1. Go to [Google AI Studio → API keys](https://aistudio.google.com/apikey) and sign in with a Google account.
+2. Click **Create API key** (pick or create a project). Copy the key. No card is needed for the free tier.
+3. On Render → **Environment**, add `GEMINI_API_KEY` = the key. Save; Render redeploys.
+4. Open `/api/health`: `classifier` should say `gemini (...)`. Render **Logs** also print `Complaint classifier: gemini (...)` at startup.
+
+Never put the key in the frontend or in Vercel: only the backend calls Gemini.
+
+- **Free quota**: Google's free tier has per-minute and per-day limits (see AI Studio → *Rate limit*). The app caches answers, asks only once the student pauses typing, limits each student to 20 suggestions a minute, and when Gemini answers `429` (quota used up) it pauses the AI for a minute and uses keyword rules. Complaints are never blocked.
+- **Model**: the default is `gemini-3.5-flash-lite`. If Google retires it, set `AI_MODEL` to a current Flash-Lite model id from AI Studio.
+- **Groq instead**: create a key at [console.groq.com/keys](https://console.groq.com/keys), set `GROQ_API_KEY` (and `AI_PROVIDER=groq` if a Gemini key is also set).
+- **Switch the AI off**: `AI_PROVIDER=none`.
+
 ## Free-tier notes
 
 - **Cold starts**: a free Render service sleeps after 15 minutes without traffic. The first request after that takes about a minute. Open `/api/health` a minute before a demo or interview to wake it.
@@ -170,6 +187,7 @@ Render cannot move an existing service to another region. To switch:
 | `Brevo responded 401` "Key not found" | Wrong key, or the SMTP key (`xsmtpsib-`) was used. Use an API key (`xkeysib-`) |
 | `Brevo responded 400` about the sender | `EMAIL_FROM` is not a verified sender in Brevo |
 | `Brevo responded 403` "not yet activated" | New Brevo account: transactional email needs activation. Contact Brevo support or finish the account profile |
+| AI suggestions say "Smart suggestion" (not "AI suggestion") | No key, or the AI failed and keywords answered. Check `/api/health` → `classifier`, then Render **Logs** for `AI classification failed, using keywords instead: ...` (`400` = wrong `AI_MODEL`, `401/403` = bad key, `429` = free quota used up for now) |
 | Requests go to `undefined/api/...` | `VITE_API_URL` was not set before the Vercel build. Set it and redeploy |
 | Logged out after about 15 minutes | Browser blocked the cross-site refresh cookie (Safari does this). Use Chrome for the demo, or put both apps on one custom domain |
 | Render deploy fails with `Missing required environment variables: ...` | The log names the empty variables. Add them under **Environment** |

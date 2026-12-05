@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Circle, Clock, ThumbsUp, UserRound, XCircle } from 'lucide-react';
 import { getDomainStyle, initials, STATUS_META, timeAgo } from './domainStyles';
+import AIInsightStrip from '../ai/AIInsightStrip';
 
 interface StudentComplaintCardProps {
   complaint: any;
@@ -135,6 +136,9 @@ export default function StudentComplaintCard({
             ))}
           </div>
         )}
+
+        {/* AI priority, summary and duplicate flag: staff only */}
+        {adminControls && <AIInsightStrip complaint={complaint} />}
 
         <div className="mt-4 sm:ml-[3.75rem] flex flex-wrap items-center gap-x-6 gap-y-3">
           <StatusTimeline status={complaint.status} />

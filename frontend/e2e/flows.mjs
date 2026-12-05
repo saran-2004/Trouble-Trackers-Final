@@ -107,6 +107,23 @@ await flow('Student submits a complaint with a photo', async (page) => {
   await page.getByText('E2E: Corridor light broken').first().waitFor({ timeout: 15000 });
 });
 
+await flow('AI suggests the category while the student types', async (page) => {
+  await loginAs(page, '/student-login', STUDENT);
+  await page.waitForURL('**/student-dashboard');
+  await page.getByRole('button', { name: /Submit a Complaint/ }).click();
+  await page.getByPlaceholder('Brief description of the issue').fill('E2E: Mess dinner was stale');
+  await page.getByPlaceholder(/Provide detailed information/).fill('Rice and curry at dinner were stale and spoiled.');
+  // No AI key in CI, so the keyword fallback answers: same UI, same flow
+  await page.getByTestId('ai-suggestion').getByText('Food').first().waitFor({ timeout: 10000 });
+  const picked = await page.locator('#domain').inputValue();
+  if (picked !== 'Food') throw new Error(`category was not auto-filled (got "${picked}")`);
+  // the student can still override it
+  await page.locator('#domain').selectOption('Cleanliness');
+  await page.getByRole('button', { name: /Use Food/ }).waitFor();
+  await page.getByRole('button', { name: /^Submit Complaint$/ }).click();
+  await page.getByText('E2E: Mess dinner was stale').first().waitFor({ timeout: 15000 });
+});
+
 await flow('Student upvotes a community complaint', async (page) => {
   await loginAs(page, '/student-login', STUDENT);
   await page.waitForURL('**/student-dashboard');

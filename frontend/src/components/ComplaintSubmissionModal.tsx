@@ -1,4 +1,5 @@
 import React, {
+  useEffect,
   useState,
 } from 'react';
 
@@ -10,6 +11,8 @@ import {
 
 import { submitComplaint } from '../services/complaintService';
 import { api } from '../services/api';
+import { useComplaintSuggestion } from '../hooks/useComplaintSuggestion';
+import AISuggestionCard from './ai/AISuggestionCard';
 
 interface ComplaintSubmissionModalProps {
   isOpen: boolean;
@@ -37,6 +40,10 @@ const ComplaintSubmissionModal: React.FC<
   const [domain, setDomain] =
     useState('');
 
+  // Did the student pick the domain themselves? If not, the AI suggestion fills it in.
+  const [domainTouched, setDomainTouched] =
+    useState(false);
+
   const [
     imageFiles,
     setImageFiles,
@@ -57,6 +64,16 @@ const ComplaintSubmissionModal: React.FC<
     setIsLoading,
   ] = useState(false);
 
+  const { suggestion, loading: suggesting } =
+    useComplaintSuggestion(title, description, isOpen && !isLoading);
+
+  // Auto-fill the domain from the suggestion until the student chooses one
+  useEffect(() => {
+    if (suggestion && !domainTouched) {
+      setDomain(suggestion.domain);
+    }
+  }, [suggestion, domainTouched]);
+
   const domains = [
     'Maintenance',
     'Cleanliness',
@@ -70,6 +87,7 @@ const ComplaintSubmissionModal: React.FC<
       setTitle('');
       setDescription('');
       setDomain('');
+      setDomainTouched(false);
       setImageFiles([]);
       setImagePreviews([]);
       setError(null);
@@ -88,10 +106,10 @@ const ComplaintSubmissionModal: React.FC<
       console.log("🚀 Submit button clicked!");
       console.log("📊 Total files sitting in React State right now:", imageFiles.length);
 
+      // Domain may be empty: the server then uses the AI suggestion
       if (
         !title.trim() ||
-        !description.trim() ||
-        !domain
+        !description.trim()
       ) {
         setError(
           'Please fill in all required fields.'
@@ -144,7 +162,7 @@ const ComplaintSubmissionModal: React.FC<
         const created = await submitComplaint({
           title,
           description,
-          domain,
+          ...(domain ? { domain } : {}),
           images: uploadedImageUrls,
         });
 
@@ -276,49 +294,6 @@ const ComplaintSubmissionModal: React.FC<
             />
           </div>
 
-          {/* domain */}
-          <div>
-            <label
-              htmlFor="domain"
-              className="block text-sm font-medium text-gray-700 mb-2"
-            >
-              Domain *
-            </label>
-
-            <select
-              id="domain"
-              value={domain}
-              onChange={(
-                e
-              ) =>
-                setDomain(
-                  e.target
-                    .value
-                )
-              }
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-              required
-              disabled={
-                isLoading
-              }
-            >
-              <option value="">
-                Select a domain
-              </option>
-
-              {domains.map(
-                (d) => (
-                  <option
-                    key={d}
-                    value={d}
-                  >
-                    {d}
-                  </option>
-                )
-              )}
-            </select>
-          </div>
-
           {/* description */}
           <div>
             <label
@@ -349,6 +324,56 @@ const ComplaintSubmissionModal: React.FC<
                 isLoading
               }
             />
+          </div>
+
+          {/* AI suggestion */}
+          <AISuggestionCard
+            suggestion={suggestion}
+            loading={suggesting}
+            selectedDomain={domain}
+            autoApplied={!domainTouched}
+            onApply={(d) => {
+              setDomain(d);
+              setDomainTouched(true);
+            }}
+          />
+
+          {/* domain */}
+          <div>
+            <label
+              htmlFor="domain"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
+              Category
+            </label>
+
+            <select
+              id="domain"
+              value={domain}
+              onChange={(e) => {
+                setDomain(e.target.value);
+                setDomainTouched(true);
+              }}
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+              disabled={
+                isLoading
+              }
+            >
+              <option value="">
+                Let AI choose
+              </option>
+
+              {domains.map(
+                (d) => (
+                  <option
+                    key={d}
+                    value={d}
+                  >
+                    {d}
+                  </option>
+                )
+              )}
+            </select>
           </div>
 
           {/* images */}

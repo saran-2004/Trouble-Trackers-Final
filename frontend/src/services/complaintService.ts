@@ -1,6 +1,18 @@
 import { api } from './api';
 import axios from 'axios';
 
+export type Priority = 'low' | 'medium' | 'high' | 'urgent';
+
+export interface ComplaintSuggestion {
+  domain: string;
+  priority: Priority;
+  summary: string;
+  tags: string[];
+  confidence: number;
+  // "ai" = answered by the LLM, "keywords" = the built-in fallback
+  source: 'ai' | 'keywords';
+}
+
 const ComplaintService = {
   // get complaints
   // The backend returns a paginated object: { complaints, total, page, totalPages }.
@@ -45,6 +57,17 @@ const ComplaintService = {
     }
   },
 
+  // AI suggestion for the complaint form (domain, priority, summary, tags).
+  // `signal` lets the form cancel an older request when the student keeps typing.
+  suggest: async (
+    title: string,
+    description: string,
+    signal?: AbortSignal
+  ): Promise<ComplaintSuggestion> => {
+    const res = await api.post('/complaints/suggest', { title, description }, { signal });
+    return res.data;
+  },
+
   // update status
   updateStatus: async (id: string, status: string) => {
     const res = await api.put(`/complaints/${id}/status`, { status });
@@ -73,4 +96,4 @@ const ComplaintService = {
 export default ComplaintService;
 
 // Preserve exact named structural exports
-export const { submitComplaint, voteComplaint } = ComplaintService;
+export const { submitComplaint, voteComplaint, suggest: suggestCategory } = ComplaintService;

@@ -708,6 +708,105 @@ describe("User management (superadmin)", () => {
 });
 
 // =====================================================================
+// AI categorization. No AI key is set in tests, so the deterministic keyword
+// classifier answers (the same path the app takes if the AI is down).
+describe("AI categorization", () => {
+  const extra = {};
+  const tk = {};
+  beforeAll(async () => {
+    const passwordHash = await bcrypt.hash(PASSWORD, 10);
+    for (const [key, email] of [["carol", "carol@test.com"], ["dave", "dave@test.com"], ["spammer", "spam@test.com"]]) {
+      extra[key] = await User.create({ name: key, email, passwordHash, role: "student", status: "active" });
+      tk[key] = sign(extra[key]);
+    }
+  });
+
+  const suggest = (token, body) => request(app).post("/api/complaints/suggest").set(bearer(token)).send(body);
+
+  test("suggest needs a login", async () => {
+    const res = await request(app).post("/api/complaints/suggest").send({ title: "WiFi down", description: "No internet" });
+    expect(res.status).toBe(401);
+  });
+
+  test("suggest returns domain, priority, summary and tags", async () => {
+    const res = await suggest(tk.carol, { title: "WiFi keeps disconnecting", description: "No internet on the second floor since morning." });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ domain: "Internet", priority: "high", source: "keywords" });
+    expect(typeof res.body.summary).toBe("string");
+    expect(Array.isArray(res.body.tags)).toBe(true);
+    expect(res.body).not.toHaveProperty("model");
+  });
+
+  test("suggest validates input (too short, too long, not text)", async () => {
+    expect((await suggest(tk.carol, { title: "hi", description: "" })).status).toBe(400);
+    expect((await suggest(tk.carol, { title: "x".repeat(151), description: "long title" })).status).toBe(400);
+    expect((await suggest(tk.carol, { title: { $gt: "" }, description: "an object, not text" })).status).toBe(400);
+  });
+
+  test("suggest is rate limited per user (20 per minute)", async () => {
+    const statuses = [];
+    for (let i = 0; i < 21; i++) {
+      statuses.push((await suggest(tk.spammer, { title: `Fan broken ${i}`, description: "Ceiling fan is broken" })).status);
+    }
+    expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true);
+    expect(statuses[20]).toBe(429);
+    // another student is not affected
+    expect((await suggest(tk.dave, { title: "Fan broken", description: "Ceiling fan is broken" })).status).toBe(200);
+  });
+
+  test("creating without a domain uses the AI suggestion and stores the insight", async () => {
+    const res = await newComplaint(tk.carol, {
+      title: "Sparking switch board",
+      description: "The switch board in room C-12 is sparking and there is smoke.",
+      domain: undefined,
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.domain).toBe("Maintenance");
+    expect(res.body.priority).toBe("urgent");
+    expect(res.body.ai).toMatchObject({ domain: "Maintenance", priority: "urgent", source: "keywords" });
+    expect(res.body.ai.summary.length).toBeGreaterThan(0);
+    expect(res.body.possibleDuplicateOf).toBeNull();
+  });
+
+  test("the student's own choice wins; the AI suggestion is kept for admins", async () => {
+    const res = await newComplaint(tk.carol, {
+      title: "Mess dinner was stale",
+      description: "Rice and curry at dinner were stale and spoiled.",
+      domain: "Cleanliness",
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.domain).toBe("Cleanliness");
+    expect(res.body.ai.domain).toBe("Food");
+  });
+
+  test("a similar open complaint from another student is flagged, not blocked", async () => {
+    const first = await newComplaint(tk.carol, {
+      title: "No water in block B washrooms",
+      description: "There has been no water in block B washrooms since morning.",
+      domain: "Maintenance",
+    });
+    expect(first.status).toBe(201);
+
+    const second = await newComplaint(tk.dave, {
+      title: "Block B washrooms have no water",
+      description: "No water in the block B washrooms since morning.",
+      domain: "Maintenance",
+    });
+    expect(second.status).toBe(201);
+    expect(second.body.possibleDuplicateOf).toBe(first.body._id);
+
+    // admins see the linked complaint's title
+    const one = await request(app).get(`/api/complaints/${second.body._id}`).set(bearer(t.admin));
+    expect(one.body.possibleDuplicateOf).toMatchObject({ _id: first.body._id, title: first.body.title });
+  });
+
+  test("health shows which classifier is active (never a key)", async () => {
+    const res = await request(app).get("/api/health");
+    expect(res.body.classifier).toMatch(/keywords only/);
+  });
+});
+
+// =====================================================================
 describe("CORS", () => {
   test("the frontend origin is allowed, with credentials", async () => {
     const res = await request(app).get("/api/health").set("Origin", ORIGIN);

@@ -10,13 +10,21 @@ import adminMiddleware from "../middleware/admin.js";
 
 import { sendEmail } from "../utils/sendEmail.js";
 import imagekit from "../utils/imagekit.js";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+
+import { DOMAINS } from "../services/ai/categories.js";
+import { classifyComplaint } from "../services/ai/classifier.js";
+import { findPossibleDuplicate } from "../services/ai/duplicates.js";
 
 const router = express.Router();
 
-const DOMAINS = ["Maintenance", "Cleanliness", "Food", "Internet", "Security"];
 const STATUSES = ["pending", "in-progress", "resolved", "rejected"];
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
+
+// The linked possible duplicate: only its title and status. lean = plain object,
+// so the "votes" virtual (which needs votedBy) does not run on the partial doc.
+const DUPLICATE_POPULATE = { path: "possibleDuplicateOf", select: "title status", options: { lean: true } };
 
 // Students can see other students' complaints (community feed + voting),
 // but only staff may see who submitted them in full. Students get the
@@ -40,6 +48,7 @@ router.get("/", authMiddleware, async (req, res) => {
       Complaint.find()
         .populate("submittedBy", submitterFields(req))
         .populate("assignedTo", "name email")
+        .populate(DUPLICATE_POPULATE)
         .skip(skip)
         .limit(limit)
         .sort({ createdAt: -1 }), // Sort by newest first by default
@@ -76,6 +85,39 @@ router.get("/mine", authMiddleware, async (req, res) => {
   }
 });
 
+// ---- AI suggestion while the student types ----
+// Rate limited per logged-in user (not per IP: a whole hostel shares one IP).
+// 20 per minute is plenty for a debounced form and protects the free AI quota.
+const suggestLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  keyGenerator: (req) => req.userId || ipKeyGenerator(req.ip),
+  message: { message: "Too many suggestion requests. Please slow down." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const MIN_SUGGEST_CHARS = 10;
+
+// POST /api/complaints/suggest  { title, description }
+// -> { domain, priority, summary, tags, confidence, source }
+router.post("/suggest", authMiddleware, suggestLimiter, async (req, res) => {
+  const { title = "", description = "" } = req.body || {};
+  if (typeof title !== "string" || typeof description !== "string") {
+    return res.status(400).json({ message: "Title and description must be text." });
+  }
+  if (title.length > 150 || description.length > 2000) {
+    return res.status(400).json({ message: "Title or description is too long." });
+  }
+  if ((title.trim() + description.trim()).length < MIN_SUGGEST_CHARS) {
+    return res.status(400).json({ message: `Write at least ${MIN_SUGGEST_CHARS} characters to get a suggestion.` });
+  }
+
+  const result = await classifyComplaint({ title: title.trim(), description: description.trim() });
+  const { domain, priority, summary, tags, confidence, source } = result;
+  res.json({ domain, priority, summary, tags, confidence, source });
+});
+
 // Get complaint by ID
 router.get("/:id", authMiddleware, async (req, res) => {
   try {
@@ -84,7 +126,8 @@ router.get("/:id", authMiddleware, async (req, res) => {
     }
     const complaint = await Complaint.findById(req.params.id)
       .populate("submittedBy", submitterFields(req))
-      .populate("assignedTo", "name email");
+      .populate("assignedTo", "name email")
+      .populate(DUPLICATE_POPULATE);
     if (!complaint) {
       return res.status(404).json({ message: "Complaint not found" });
     }
@@ -110,7 +153,8 @@ router.post("/", authMiddleware, async (req, res) => {
     if (description.trim().length > 2000) {
       return res.status(400).json({ message: "Description must be 2000 characters or fewer." });
     }
-    if (!DOMAINS.includes(domain)) {
+    // Domain is optional: if the student leaves it empty, the AI suggestion is used
+    if (domain !== undefined && domain !== null && domain !== "" && !DOMAINS.includes(domain)) {
       return res.status(400).json({ message: `Domain must be one of: ${DOMAINS.join(", ")}.` });
     }
     if (images !== undefined && (!Array.isArray(images) || images.length > 5)) {
@@ -133,6 +177,11 @@ router.post("/", authMiddleware, async (req, res) => {
       return res.status(429).json({ message: `You have reached your daily limit of ${dailyLimit} complaints.` });
     }
 
+    // Classify (AI with keyword fallback). Never throws; usually a cache hit
+    // because the form already asked for a suggestion with the same text.
+    const insight = await classifyComplaint({ title: title.trim(), description: description.trim() });
+    const finalDomain = DOMAINS.includes(domain) ? domain : insight.domain;
+
     const recentComplaints = await Complaint.find({
       submittedBy: studentId,
       createdAt: { $gte: sevenDaysAgo },
@@ -144,18 +193,35 @@ router.post("/", authMiddleware, async (req, res) => {
    const isDuplicate = recentComplaints.some((existingComplaint) => {
      const existingTitle = existingComplaint.title.trim().toLowerCase();
      const existingDescription = existingComplaint.description.trim().toLowerCase();
-     return existingTitle === newTitle && existingDescription === newDescription && existingComplaint.domain === domain;
+     return existingTitle === newTitle && existingDescription === newDescription && existingComplaint.domain === finalDomain;
    });
 
     if (isDuplicate) {
       return res.status(409).json({ message: "A very similar complaint has already been submitted recently." });
     }
 
+    // Flag (never block) a similar open complaint from any student
+    const duplicate = await findPossibleDuplicate({ title, description, domain: finalDomain }).catch((err) => {
+      console.error("Duplicate check failed:", err.message);
+      return null;
+    });
+
     const complaint = new Complaint({
       title,
       description,
-      domain,
+      domain: finalDomain,
       images,
+      priority: insight.priority,
+      ai: {
+        domain: insight.domain,
+        priority: insight.priority,
+        summary: insight.summary,
+        tags: insight.tags,
+        confidence: insight.confidence,
+        source: insight.source,
+        model: insight.model,
+      },
+      possibleDuplicateOf: duplicate?.complaint._id ?? null,
       submittedBy: studentId,
       status: "pending",
       votedBy: [],
