@@ -63,16 +63,13 @@ In a college hostel, complaints (a broken fan, Wi-Fi drops, bad mess food) usual
 
 ## Screenshots
 
-| AI suggests the category while you type | Admin dashboard |
+| AI suggests the category while you type | Admin view: sorted by AI urgency, duplicate flagged |
 |---|---|
-| ![AI suggestion in the complaint form](docs/screenshots/readme/ai-suggestion.png) | ![Admin dashboard](docs/screenshots/readme/admin-dashboard.png) |
-| **Landing page** | **Superadmin: user and complaint overview** |
-| ![Landing page](docs/screenshots/readme/landing.png) | ![Superadmin dashboard](docs/screenshots/readme/superadmin-dashboard.png) |
-
-<p align="center">
-  <img src="docs/screenshots/readme/student-mobile.png" alt="Student dashboard on a phone" width="300">
-  <br><em>Fully responsive: the student dashboard on a phone</em>
-</p>
+| ![AI suggestion in the complaint form](docs/screenshots/readme/ai-suggestion.png) | ![Admin complaint list with AI priority and a possible-duplicate flag](docs/screenshots/readme/admin-complaints-ai.png) |
+| **Hostel analytics** | **Superadmin: user management** |
+| ![Analytics charts](docs/screenshots/readme/analytics.png) | ![Superadmin user management](docs/screenshots/readme/superadmin-users.png) |
+| **Landing page** | **On a phone** |
+| ![Landing page](docs/screenshots/readme/landing.png) | <img src="docs/screenshots/readme/student-mobile.png" alt="Student dashboard on a phone" width="260"> |
 
 The screenshots are captured automatically from the real app (seeded database, real backend, built frontend) by the [README screenshots](.github/workflows/readme-screenshots.yml) workflow.
 

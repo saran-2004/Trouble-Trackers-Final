@@ -145,13 +145,7 @@ await shot('ai-suggestion', async (page) => {
   await page.getByTestId('ai-suggestion').scrollIntoViewIfNeeded();
 });
 
-// Admin: the dashboard top (charts) and the complaint list sorted by AI urgency
-await shot('admin-dashboard', async (page) => {
-  await loginAs(page, '/admin-login', ADMIN);
-  await page.waitForURL('**/admin-dashboard', { timeout: 15000 });
-  await page.getByText('Broken AC in Room 204').first().waitFor({ timeout: 15000 });
-});
-
+// Admin: complaint list sorted by AI urgency, with a possible-duplicate flag
 await shot('admin-complaints-ai', async (page) => {
   await loginAs(page, '/admin-login', ADMIN);
   await page.waitForURL('**/admin-dashboard', { timeout: 15000 });
