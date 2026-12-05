@@ -12,7 +12,17 @@ import nodemailer from "nodemailer";
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 const TIMEOUT_MS = 10000;
 
+// Trim pasted values: a stray space or newline in a Render env var breaks the key
+const env = (name) => (process.env[name] || "").trim();
+
 let gmailTransporter = null;
+
+// Which provider is active, so the startup log shows it (never logs the key itself)
+export const emailProvider = () => {
+  if (env("BREVO_API_KEY") && env("EMAIL_FROM")) return "Brevo";
+  if (env("EMAIL_USER") && env("EMAIL_PASS")) return "Gmail";
+  return null;
+};
 
 const getGmailTransporter = () => {
   if (!gmailTransporter) {
@@ -33,8 +43,8 @@ const getGmailTransporter = () => {
 const sendWithBrevo = async ({ to, subject, text, html }) => {
   const body = {
     sender: {
-      email: process.env.EMAIL_FROM,
-      name: process.env.EMAIL_FROM_NAME || "Hostel Management",
+      email: env("EMAIL_FROM"),
+      name: env("EMAIL_FROM_NAME") || "Hostel Management",
     },
     to: [{ email: to }],
     subject,
@@ -45,7 +55,7 @@ const sendWithBrevo = async ({ to, subject, text, html }) => {
   const response = await fetch(BREVO_URL, {
     method: "POST",
     headers: {
-      "api-key": process.env.BREVO_API_KEY,
+      "api-key": env("BREVO_API_KEY"),
       "content-type": "application/json",
       accept: "application/json",
     },
@@ -53,10 +63,12 @@ const sendWithBrevo = async ({ to, subject, text, html }) => {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
+  const details = await response.text().catch(() => "");
   if (!response.ok) {
-    const details = await response.text().catch(() => "");
     throw new Error(`Brevo responded ${response.status}: ${details}`);
   }
+  // Brevo accepted it; the messageId lets you find it in Brevo > Transactional > Logs
+  console.log("Brevo accepted email:", details);
 };
 
 const sendWithGmail = async ({ to, subject, text, html }) => {
@@ -72,19 +84,12 @@ const sendWithGmail = async ({ to, subject, text, html }) => {
 export const sendEmail = async (to, subject, text, html = null) => {
   if (!to) return false;
 
-  let provider = null;
-  let send = null;
-
-  if (process.env.BREVO_API_KEY && process.env.EMAIL_FROM) {
-    provider = "Brevo";
-    send = sendWithBrevo;
-  } else if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
-    provider = "Gmail";
-    send = sendWithGmail;
-  } else {
+  const provider = emailProvider();
+  if (!provider) {
     console.warn("Email not configured, skipping email to", to);
     return false;
   }
+  const send = provider === "Brevo" ? sendWithBrevo : sendWithGmail;
 
   try {
     await send({ to, subject, text, html });

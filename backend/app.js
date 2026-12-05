@@ -10,6 +10,7 @@ import notificationRoutes from "./routes/notifications.js";
 import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
 import imageUploadRoutes from "./routes/imageupload.js";
+import { emailProvider } from "./utils/sendEmail.js";
 
 const app = express();
 
@@ -87,6 +88,7 @@ mongoose
     console.log("Connected to MongoDB");
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
     });
   })
   .catch((err) => {
