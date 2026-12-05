@@ -78,7 +78,7 @@ export function useDashboardData({
       setLoading(true);
       try {
         // Aligns cleanly with the centralized shared API instance
-        const res = await complaintService.getAll();
+        const res = await complaintService.getAll(100); // enough history for analytics
 
         // complaintService.getAll() always returns an array
         setComplaints(res);

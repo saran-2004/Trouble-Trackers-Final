@@ -1,10 +1,15 @@
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, type LucideIcon } from 'lucide-react';
 import { STATUS_META } from './domainStyles';
 
 interface WelcomeBannerProps {
   name: string;
   complaints: any[];
-  onSubmitClick: () => void;
+  // Student default: "Submit a Complaint". Admins pass their own text/action.
+  onSubmitClick?: () => void;
+  actionLabel?: string;
+  actionIcon?: LucideIcon;
+  message?: string;
+  badge?: string;
 }
 
 const greeting = () => {
@@ -75,7 +80,15 @@ function StatusDonut({ complaints }: { complaints: any[] }) {
   );
 }
 
-export default function WelcomeBanner({ name, complaints, onSubmitClick }: WelcomeBannerProps) {
+export default function WelcomeBanner({
+  name,
+  complaints,
+  onSubmitClick,
+  actionLabel = 'Submit a Complaint',
+  actionIcon: ActionIcon = PlusCircle,
+  message,
+  badge,
+}: WelcomeBannerProps) {
   const open = complaints.filter((c) => c.status === 'pending' || c.status === 'in-progress').length;
   const firstName = name.split(' ')[0];
 
@@ -88,24 +101,33 @@ export default function WelcomeBanner({ name, complaints, onSubmitClick }: Welco
 
       <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
         <div className="max-w-xl">
-          <p className="text-indigo-100 text-sm font-medium">{greeting()} 👋</p>
+          <p className="text-indigo-100 text-sm font-medium flex items-center gap-2">
+            {greeting()} 👋
+            {badge && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 ring-1 ring-white/25 px-2 py-0.5 rounded-full">
+                {badge}
+              </span>
+            )}
+          </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
             {firstName ? `Hi, ${firstName}!` : 'Welcome back!'}
           </h1>
           <p className="text-indigo-100 mt-3 leading-relaxed">
-            {complaints.length === 0
+            {message ?? (complaints.length === 0
               ? 'Spotted a problem in your hostel? Report it and follow every step until it is fixed.'
               : open > 0
                 ? `You have ${open} open complaint${open === 1 ? '' : 's'}. We will notify you the moment anything changes.`
-                : 'All your complaints are closed. Nice! Report anything new below.'}
+                : 'All your complaints are closed. Nice! Report anything new below.')}
           </p>
+          {onSubmitClick && (
           <button
             onClick={onSubmitClick}
             className="mt-6 inline-flex items-center gap-2 bg-white text-indigo-700 px-5 py-3 rounded-xl font-semibold shadow-lg shadow-indigo-900/20 hover:-translate-y-0.5 hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
           >
-            <PlusCircle className="w-5 h-5" />
-            Submit a Complaint
+            <ActionIcon className="w-5 h-5" />
+            {actionLabel}
           </button>
+          )}
         </div>
 
         <div className="rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur-md p-5">

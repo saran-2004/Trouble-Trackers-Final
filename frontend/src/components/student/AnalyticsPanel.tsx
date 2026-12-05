@@ -4,7 +4,9 @@ import { getDomainStyle, STATUS_META } from './domainStyles';
 
 interface AnalyticsPanelProps {
   complaints: any[]; // everything the student can see (own + community)
-  myIds: Set<string>;
+  myIds?: Set<string>;
+  title?: string;
+  subtitle?: string;
 }
 
 const DOMAINS = ['Maintenance', 'Cleanliness', 'Food', 'Internet', 'Security'];
@@ -37,7 +39,12 @@ const Panel = ({ title, subtitle, icon: Icon, children, className = '' }: any) =
 
 // All numbers are computed in the browser from the complaints already loaded,
 // with useMemo so they only recompute when the list changes.
-export default function AnalyticsPanel({ complaints, myIds }: AnalyticsPanelProps) {
+export default function AnalyticsPanel({
+  complaints,
+  myIds = new Set<string>(),
+  title = 'Hostel analytics',
+  subtitle = 'Live numbers from every complaint you can see',
+}: AnalyticsPanelProps) {
   const stats = useMemo(() => {
     const today = startOfDay(new Date());
 
@@ -119,8 +126,8 @@ export default function AnalyticsPanel({ complaints, myIds }: AnalyticsPanelProp
     <section aria-labelledby="analytics-title" className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <h2 id="analytics-title" className="text-lg font-bold text-gray-900">Hostel analytics</h2>
-          <p className="text-sm text-gray-500">Live numbers from every complaint you can see</p>
+          <h2 id="analytics-title" className="text-lg font-bold text-gray-900">{title}</h2>
+          <p className="text-sm text-gray-500">{subtitle}</p>
         </div>
       </div>
 
