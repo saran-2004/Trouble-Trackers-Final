@@ -17,6 +17,11 @@ const login = async (email: string, password: string) => {
       if (data.user?.role) {
         localStorage.setItem('userRole', data.user.role);
       }
+
+      // Display name for the dashboard greeting (not used for auth)
+      if (data.user?.name) {
+        localStorage.setItem('userName', data.user.name);
+      }
     }
 
     return data;
@@ -40,6 +45,7 @@ const logout = async () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userId');
     localStorage.removeItem('userRole');
+    localStorage.removeItem('userName');
   }
 };
 

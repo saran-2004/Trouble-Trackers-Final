@@ -11,6 +11,7 @@ export const logoutUser = async () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userId');
     localStorage.removeItem('userRole');
+    localStorage.removeItem('userName');
 
     // Route the visitor back to your authentication landing gateway
     window.location.href = '/';

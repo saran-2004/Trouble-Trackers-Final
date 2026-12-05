@@ -74,6 +74,7 @@ api.interceptors.response.use(
         localStorage.removeItem('token');
         localStorage.removeItem('userId');
         localStorage.removeItem('userRole');
+        localStorage.removeItem('userName');
 
         if (typeof window !== 'undefined') {
           window.location.href = '/';
