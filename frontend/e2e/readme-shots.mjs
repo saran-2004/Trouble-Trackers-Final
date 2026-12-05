@@ -4,6 +4,12 @@
 // It first adds a few realistic complaints, votes and status changes through
 // the API (so the dashboards and charts are not empty), then takes the shots.
 //
+//   MODE=populate  -> only add the sample data
+//   MODE=shots     -> only take the screenshots
+//   (unset)        -> both
+// The workflow runs populate, then backend/scripts/spreadDemoDates.js, then shots,
+// so the charts show complaints spread over two weeks.
+//
 //   BASE_URL=http://localhost:4173 API_URL=http://localhost:5000 node e2e/readme-shots.mjs
 
 import { chromium, devices } from 'playwright';
@@ -12,6 +18,7 @@ import { mkdirSync } from 'node:fs';
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4173';
 const API_URL = process.env.API_URL || 'http://localhost:5000';
 const OUT = process.env.SHOTS_DIR || 'readme-shots';
+const MODE = process.env.MODE || 'all';
 const PASSWORD = 'password123';
 
 const STUDENTS = [
@@ -41,12 +48,15 @@ const login = async (email) => (await api('/auth/login', { method: 'POST', body:
 const SAMPLES = [
   // [student index, title, description]
   [0, 'Ceiling fan making loud noise', 'The ceiling fan in room 312 makes a loud grinding noise and wobbles at high speed. It feels unsafe at night.'],
+  [0, 'Mosquito mesh torn in room 312', 'The mosquito mesh on the window of room 312 is torn and mosquitoes come in every night.'],
   [0, 'Hot water not available in B-block', 'There has been no hot water in the B-block second floor bathrooms since Monday morning.'],
   [1, 'Wi-Fi drops every evening', 'The hostel Wi-Fi disconnects every evening between 8 and 11 pm on the third floor, right when we study.'],
   [1, 'Unknown people entering at night', 'Outsiders were seen entering through the back gate after 11 pm. The gate was not locked and the guard was missing.'],
   [2, 'Dustbins not cleared on 2nd floor', 'The dustbins near the 2nd floor washroom have not been emptied for three days and the corridor smells.'],
   [2, 'Undercooked rice at lunch', 'The rice served at lunch today was undercooked and several students felt unwell afterwards.'],
   [3, 'Tube light flickering in study room', 'The tube light in the ground floor study room keeps flickering and makes it hard to read.'],
+  // described by another student in other words: flagged as a possible duplicate
+  [3, 'Wi-Fi disconnects every evening', 'The hostel Wi-Fi disconnects every evening between 8 and 11 pm on the second floor, right when we study.'],
   [3, 'LAN port not working in room 108', 'The LAN port in room 108 shows no connection, so I cannot use wired internet for my lab work.'],
 ];
 
@@ -68,7 +78,9 @@ async function populate() {
   const byTitle = (t) => created.find((c) => (c.complaint || c).title === t);
   const id = (t) => (byTitle(t)?.complaint || byTitle(t))?._id;
   const moves = [
-    ['Ceiling fan making loud noise', 'in-progress'],
+    ['Ceiling fan making loud noise', 'resolved'],
+    ['Mosquito mesh torn in room 312', 'in-progress'],
+    ['LAN port not working in room 108', 'in-progress'],
     ['Dustbins not cleared on 2nd floor', 'resolved'],
     ['Tube light flickering in study room', 'resolved'],
     ['Wi-Fi drops every evening', 'in-progress'],
@@ -78,6 +90,9 @@ async function populate() {
   }
   console.log(`added ${created.length} complaints`);
 }
+
+if (MODE !== 'shots') await populate();
+if (MODE === 'populate') process.exit(0);
 
 // ---------- screenshots ----------
 const browser = await chromium.launch();
@@ -107,8 +122,6 @@ async function loginAs(page, path, email) {
   await page.locator('button[type="submit"]').click();
 }
 
-await populate();
-
 await shot('landing', async (page) => {
   await page.goto(BASE_URL);
   await page.getByText(/student/i).first().waitFor({ timeout: 15000 });
@@ -132,16 +145,47 @@ await shot('ai-suggestion', async (page) => {
   await page.getByTestId('ai-suggestion').scrollIntoViewIfNeeded();
 });
 
+// Admin: the dashboard top (charts) and the complaint list sorted by AI urgency
 await shot('admin-dashboard', async (page) => {
   await loginAs(page, '/admin-login', ADMIN);
   await page.waitForURL('**/admin-dashboard', { timeout: 15000 });
   await page.getByText('Broken AC in Room 204').first().waitFor({ timeout: 15000 });
 });
 
-await shot('superadmin-dashboard', async (page) => {
+await shot('admin-complaints-ai', async (page) => {
+  await loginAs(page, '/admin-login', ADMIN);
+  await page.waitForURL('**/admin-dashboard', { timeout: 15000 });
+  await page.getByText('Broken AC in Room 204').first().waitFor({ timeout: 15000 });
+  await page.getByLabel('Sort complaints').selectOption('priority');
+  await page.getByText(/Possible duplicate/).first().waitFor({ timeout: 10000 });
+  await page.getByLabel('Search complaints').evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY - 24;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+});
+
+await shot('analytics', async (page) => {
+  await loginAs(page, '/admin-login', ADMIN);
+  await page.waitForURL('**/admin-dashboard', { timeout: 15000 });
+  await page.getByText('Complaint analytics').first().waitFor({ timeout: 15000 });
+  await page.getByText('Complaint analytics').first().evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY - 24;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
+});
+
+// Superadmin: user management tab
+await shot('superadmin-users', async (page) => {
   await loginAs(page, '/admin-login', SUPER);
   await page.waitForURL('**/superadmin-dashboard', { timeout: 15000 });
   await page.getByText('Broken AC in Room 204').first().waitFor({ timeout: 15000 });
+  const usersTab = page.getByRole('button', { name: /^Users$/ });
+  await usersTab.click();
+  await page.getByText('maintenance.admin@iiitkottayam.ac.in').first().waitFor({ timeout: 10000 });
+  await usersTab.evaluate((el) => {
+    const top = el.getBoundingClientRect().top + window.scrollY - 24;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
 });
 
 await shot(
