@@ -6,10 +6,9 @@ services:
     name: trouble-trackers-api
     runtime: node
     plan: free
-    # Put the API next to the database. Atlas in Mumbai -> Render Singapore is the
-    # closest pair (~30-60 ms per DB query instead of ~250 ms from Oregon).
-    # Render cannot move an existing service: changing this only affects a new service.
-    region: singapore
+    # Must match the region of the existing live service, or the Blueprint sync fails.
+    # Render cannot move an existing service to another region (see DEPLOYMENT.md > Speed).
+    region: oregon
     rootDir: backend
     buildCommand: npm ci --omit=dev
     startCommand: npm start
