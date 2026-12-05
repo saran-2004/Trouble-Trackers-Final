@@ -8,6 +8,7 @@ Built as a 4-person academic team project.
 
 **Students**
 - Submit complaints with a category, description and image attachments
+- **AI auto-categorization**: while typing, AI suggests the category, priority, a one-line summary and tags; the category is filled in and the student can accept or override it
 - Duplicate detection: a very similar recent complaint is rejected with a `409`
 - Upvote complaints so the most-affected issues rise to the top; sort by votes or recency
 - Track status: pending, in-progress, resolved, rejected
@@ -15,6 +16,8 @@ Built as a 4-person academic team project.
 
 **Admins**
 - Paginated dashboard of complaints
+- AI priority (urgent / high / medium / low), summary and tags on every complaint; sort by "Most Urgent"
+- Possible-duplicate flag when another open complaint describes the same problem (flagged, never blocked)
 - Assign complaints to an active admin; update status
 - Broadcast notifications to multiple recipients
 
@@ -22,6 +25,7 @@ Built as a 4-person academic team project.
 - Create, edit, activate/deactivate and delete users and admins
 
 **System**
+- AI behind a small provider wrapper (Google Gemini by default, Groq optional): structured JSON output, validated against fixed lists, with a timeout, a cache and a keyword-rule fallback, so it works with no API key and never blocks a complaint
 - Role-based access control (student / admin / superadmin) enforced in middleware
 - Email confirmation on submission, plus in-app notifications on status changes
 - Images are removed from ImageKit when a complaint is deleted
@@ -35,6 +39,7 @@ Built as a 4-person academic team project.
 | Database | MongoDB Atlas, Mongoose |
 | Auth | JWT access + refresh tokens, bcrypt |
 | Media / email | ImageKit, Brevo email API (Nodemailer + Gmail locally) |
+| AI | Google Gemini API (free tier, structured JSON output); Groq optional; keyword-rule fallback |
 | Testing | Jest, Supertest |
 | Deployment | AWS EC2 + Nginx + PM2, S3, CloudFront |
 
@@ -59,6 +64,7 @@ backend/
   routes/           auth, complaints, users, notifications, imageupload
   middleware/       auth (JWT), admin, superAdmin
   models/           User, Complaint, Notification
+  services/ai/      complaint classifier: LLM providers, keyword fallback, duplicate check
   tests/            Jest + Supertest
 frontend/src/
   pages/            Landing, student/admin/superadmin dashboards, logins
@@ -108,7 +114,7 @@ npm install
 npm run dev
 ```
 
-Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` (or `EMAIL_USER`/`EMAIL_PASS` for local Gmail), `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`.
+Backend environment variables (see `backend/.env.example`): `PORT`, `MONGO_URI`, `JWT_SECRET`, `REFRESH_SECRET`, `JWT_EXPIRE`, `NODE_ENV`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` (or `EMAIL_USER`/`EMAIL_PASS` for local Gmail), `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `FRONTEND_URL`, and optionally `GEMINI_API_KEY` / `GROQ_API_KEY`, `AI_PROVIDER`, `AI_MODEL`, `AI_TIMEOUT_MS` for AI categorization.
 
 Frontend environment variables (see `frontend/.env.example`): `VITE_API_URL`, the backend's base URL (for example `http://localhost:5000`).
 
@@ -125,7 +131,6 @@ The backend exposes `GET /api/health` (reports whether MongoDB is connected) for
 
 - Notifications are fetched on demand; real-time delivery (WebSockets) is not implemented
 - The backend runs on a single instance (Render free tier or one EC2 instance) with no autoscaling; the free Render instance sleeps when idle and cannot send SMTP email
-- Test coverage is limited to auth and permission paths
 - Ideas: QR-code complaint registration, analytics on resolution time and complaint trends
 
 

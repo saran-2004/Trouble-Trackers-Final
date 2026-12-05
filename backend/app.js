@@ -12,6 +12,7 @@ import userRoutes from "./routes/users.js";
 import authRoutes from "./routes/auth.js";
 import imageUploadRoutes from "./routes/imageupload.js";
 import { emailProvider } from "./utils/sendEmail.js";
+import { classifierInfo } from "./services/ai/classifier.js";
 
 const app = express();
 
@@ -56,6 +57,8 @@ app.get("/api/health", (req, res) => {
     status: dbConnected ? "ok" : "degraded",
     database: dbConnected ? "connected" : "disconnected",
     uptimeSeconds: Math.round(process.uptime()),
+    // Which complaint classifier is active, e.g. "gemini (gemini-3.5-flash-lite)" (never the key)
+    classifier: classifierInfo(),
   });
 });
 
@@ -114,6 +117,7 @@ if (isMainModule) {
       app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
         console.log(`Email provider: ${emailProvider() || "none (emails are skipped)"}`);
+        console.log(`Complaint classifier: ${classifierInfo()}`);
       });
     })
     .catch((err) => {

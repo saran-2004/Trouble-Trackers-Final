@@ -40,3 +40,8 @@ services:
         sync: false
       - key: EMAIL_FROM_NAME
         value: Hostel Management
+      # AI categorization (optional). Without a key the keyword classifier is used.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_TIMEOUT_MS
+        value: "8000"

@@ -227,6 +227,7 @@ const SuperAdminDashboard: React.FC = () => {
                     <option value="newest">Newest First</option>
                     <option value="oldest">Oldest First</option>
                     <option value="votes">Highest Votes</option>
+                    <option value="priority">Most Urgent (AI)</option>
                   </select>
                 </div>
               </div>

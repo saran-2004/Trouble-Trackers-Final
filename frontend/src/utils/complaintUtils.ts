@@ -20,6 +20,8 @@ export interface ComplaintData {
   votedBy?: string[];
 
   images?: string[];
+
+  priority?: string;
 }
 
 export interface UserData {
@@ -38,6 +40,7 @@ export interface UserData {
 }
 
 export type SortType =
+  | 'priority'
   | 'votes'
   | 'newest'
   | 'oldest';
@@ -127,6 +130,9 @@ export const filterComplaints =
 
 // sort complaints
 
+const PRIORITY_ORDER = ['low', 'medium', 'high', 'urgent'];
+const priorityRank = (p?: string) => Math.max(0, PRIORITY_ORDER.indexOf(p ?? 'medium'));
+
 export const sortComplaints =
   (
     complaints: ComplaintData[],
@@ -150,6 +156,12 @@ export const sortComplaints =
         new Date(
           b.createdAt
         ).getTime();
+
+      if (sortType === 'priority') {
+        // urgent first; same priority -> newest first
+        const diff = priorityRank(b.priority) - priorityRank(a.priority);
+        return diff !== 0 ? diff : dateB - dateA;
+      }
 
       if (
         sortType ===

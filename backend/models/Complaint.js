@@ -1,14 +1,24 @@
 // models/Complaint.js
 
 import mongoose from "mongoose";
+import { DOMAINS, PRIORITIES } from "../services/ai/categories.js";
 
-const DOMAINS = [
-  "Maintenance",
-  "Cleanliness",
-  "Food",
-  "Internet",
-  "Security",
-];
+// What the AI (or the keyword fallback) said about the complaint at creation.
+// Kept separate from `domain`, which is what the student finally chose, so
+// admins can see when a student overrode the suggestion.
+const AIInsightSchema = new mongoose.Schema(
+  {
+    domain: { type: String, enum: DOMAINS },
+    priority: { type: String, enum: PRIORITIES },
+    summary: { type: String, maxlength: 200 },
+    tags: [{ type: String, maxlength: 30 }],
+    confidence: { type: Number, min: 0, max: 1 },
+    source: { type: String, enum: ["ai", "keywords"] },
+    model: { type: String, default: null },
+    classifiedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
 
 const ComplaintSchema = new mongoose.Schema(
   {
@@ -60,6 +70,25 @@ const ComplaintSchema = new mongoose.Schema(
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      default: null,
+    },
+
+    // Priority used for sorting on the admin dashboards (from the AI insight)
+    priority: {
+      type: String,
+      enum: PRIORITIES,
+      default: "medium",
+    },
+
+    ai: {
+      type: AIInsightSchema,
+      default: null,
+    },
+
+    // Another open complaint that looks like the same problem (any student)
+    possibleDuplicateOf: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Complaint",
       default: null,
     },
 

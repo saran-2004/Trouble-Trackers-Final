@@ -13,6 +13,7 @@ import {
 import User from "./models/User.js";
 import Complaint from "./models/Complaint.js";
 import Notification from "./models/Notification.js";
+import { classifyWithKeywords } from "./services/ai/keywordClassifier.js";
 
 const mongoURI = process.env.MONGO_URI;
 
@@ -51,7 +52,13 @@ async function seed() {
     // Insert mock data
     await User.insertMany(usersToInsert);
 
-    await Complaint.insertMany(mockComplaints);
+    // Give the sample complaints an insight too (keyword classifier: no API calls while seeding)
+    await Complaint.insertMany(
+      mockComplaints.map((c) => {
+        const { domain, priority, summary, tags, confidence, source } = classifyWithKeywords(c);
+        return { ...c, priority, ai: { domain, priority, summary, tags, confidence, source } };
+      })
+    );
 
     await Notification.insertMany(mockNotifications);
 
